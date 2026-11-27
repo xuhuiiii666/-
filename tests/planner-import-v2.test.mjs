@@ -58,6 +58,84 @@ test('PV2-10. Superset 由 source key 成员关系生成',()=>{
   assert.equal(rule.mode,'alternating');assert.equal(rule.members.length,2);assert.ok(rule.members.every(id=>day.exercises.some(exercise=>exercise.exerciseId===id)));
 });
 
+function workbookWithRepeatedSuperset(key='SS_CHEST_SHOULDER'){
+  const book=plannerV2Workbook();
+  const [exerciseHeader,...exercises]=book.Sheets[sheetNames.exercises];
+  const [setHeader,...sets]=book.Sheets[sheetNames.sets];
+  const [ruleHeader,rule]=book.Sheets[sheetNames.supersets];
+  function withFields(header,row,fields){
+    return header.map((column,index)=>Object.hasOwn(fields,column)?fields[column]:row[index]);
+  }
+  rule[ruleHeader.indexOf('supersetKey')]=key;
+  book.Sheets[sheetNames.supersets].push(withFields(ruleHeader,rule,{
+    workoutKey:'W004',name:'另一天的超级组',roundRestMinSec:45,roundRestMaxSec:60
+  }));
+  for(const [index,exercise] of exercises.filter(row=>row[exerciseHeader.indexOf('supersetKey')]).entries()){
+    const exerciseKey=exercise[exerciseHeader.indexOf('exerciseKey')],otherKey=exerciseKey.replace('W001','W004');
+    exercise[exerciseHeader.indexOf('supersetKey')]=key;
+    book.Sheets[sheetNames.exercises].push(withFields(exerciseHeader,exercise,{
+      workoutKey:'W004',exerciseKey:otherKey,order:index+2
+    }));
+    for(const set of sets.filter(row=>row[setHeader.indexOf('exerciseKey')]===exerciseKey)){
+      book.Sheets[sheetNames.sets].push(withFields(setHeader,set,{
+        workoutKey:'W004',exerciseKey:otherKey,setKey:set[setHeader.indexOf('setKey')].replace('W001','W004')
+      }));
+    }
+  }
+  return book;
+}
+
+test('PV2 superset aliases map only within their workout and preserve prescriptions',()=>{
+  const runtime=app(),book=workbookWithRepeatedSuperset(),original=clone(book);
+  const parsed=runtime.parseWorkbookToImport(book,{name:'跨日超级组.xlsx'});
+  const first=parsed.plan[0],last=parsed.plan[3];
+  assert.equal(parsed.report.semanticStatus,'PASS');
+  assert.match(runtime.importPrecheckText(parsed,'跨日超级组.xlsx'),/已按训练日区分 2 个/);
+  assert.deepEqual(Array.from([first,last],day=>day.supersetRules[0].plannerSupersetKey),[
+    'W001-SS_CHEST_SHOULDER','W004-SS_CHEST_SHOULDER'
+  ]);
+  assert.notEqual(first.supersetRules[0].supersetId,last.supersetRules[0].supersetId);
+  assert.equal(first.supersetRules[0].roundRestMinSec,90);
+  assert.equal(last.supersetRules[0].roundRestMinSec,45);
+  for(const day of [first,last]){
+    const rule=day.supersetRules[0],members=day.exercises.filter(ex=>ex.supersetId===rule.supersetId);
+    assert.equal(members.length,2);
+    assert.deepEqual(Array.from(rule.members),Array.from(members,ex=>ex.exerciseId));
+    assert.equal(members[0].sets[0].targetRirMin,2);
+  }
+  assert.deepEqual(book,original);
+});
+
+test('PV2 duplicate definitions within one workout still fail validation',()=>{
+  const runtime=app(),book=workbookWithRepeatedSuperset();
+  const rows=book.Sheets[sheetNames.supersets];
+  rows.push(rows[1].slice());
+  assert.throws(()=>runtime.parseWorkbookToImport(book,{name:'同日重复.xlsx'}),error=>
+    error.code==='PLANNER_V2_VALIDATION_FAILED'&&error.report.errors.some(message=>message.includes('supersetKey 重复')));
+});
+
+test('PV2 scoped key generation cannot silently resolve an invalid action reference',()=>{
+  const runtime=app(),book=workbookWithRepeatedSuperset();
+  const [header,...rows]=book.Sheets[sheetNames.exercises];
+  const workout=header.indexOf('workoutKey'),key=header.indexOf('supersetKey'),order=header.indexOf('supersetOrder');
+  const action=rows.find(row=>row[workout]==='W001'&&!row[key]);
+  action[key]='W004-SS_CHEST_SHOULDER';
+  action[order]=3;
+  assert.throws(()=>runtime.parseWorkbookToImport(book,{name:'无本日超级组.xlsx'}),error=>
+    error.code==='PLANNER_V2_VALIDATION_FAILED'&&error.report.errors.some(message=>message.includes('找不到 supersetKey')));
+});
+
+test('PV2 long valid superset aliases produce stable bounded keys',()=>{
+  const runtime=app(),key='S'.repeat(64),book=workbookWithRepeatedSuperset(key);
+  const getKeys=()=>Array.from(runtime.parseWorkbookToImport(book,{name:'长编号.xlsx'}).plan)
+    .flatMap(day=>Array.from(day.supersetRules,rule=>rule.plannerSupersetKey));
+  const keys=getKeys();
+  assert.ok(keys.every(k=>/^[A-Z][A-Z0-9_-]{0,63}$/.test(k)));
+  assert.equal(new Set(keys).size,2);
+  book.Sheets[sheetNames.supersets].push(book.Sheets[sheetNames.supersets].splice(1,1)[0]);
+  assert.deepEqual(getKeys(),keys);
+});
+
 test('PV2-11. 两个主项热身和 Activity Segment 保持独立',()=>{
   const day=app().parseWorkbookToImport(plannerV2Workbook(),{name:'示例.xlsx'}).plan[0],warmups=day.activities.filter(item=>item.activityType==='warmup');
   assert.equal(warmups.length,2);assert.deepEqual(Array.from(warmups,item=>item.segments.length),[2,1]);assert.equal(warmups[0].segments[0].targetWeight,20);assert.equal(warmups[0].segments[0].weight,'');

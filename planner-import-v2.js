@@ -127,6 +127,54 @@
   }
   function detectPlannerV2Format(workbook){var names=workbook&&Array.isArray(workbook.SheetNames)?workbook.SheetNames:[];return Object.keys(SHEETS).some(function(key){return names.indexOf(SHEETS[key])>=0;});}
 
+  function normalizeRepeatedSupersetKeys(report,workouts){
+    var groups=Object.create(null);
+    report.rows.supersets.forEach(function(row){
+      var key=text(row.supersetKey);
+      if(KEY_PATTERN.test(key))(groups[key]||(groups[key]=[])).push(row);
+    });
+    var repeats=Object.keys(groups).filter(function(key){return groups[key].length>1;}).sort();
+    if(!repeats.length)return;
+
+    var occupied=new Set();
+    Object.keys(DIFF_ENTITIES).forEach(function(type){
+      if(type==='supersets')return;
+      var field=DIFF_ENTITIES[type].key;
+      report.rows[type].forEach(function(row){occupied.add(text(row[field]));});
+    });
+    var reserved=new Set(occupied);
+    Object.keys(groups).forEach(function(key){reserved.add(key);});
+    report.rows.exercises.forEach(function(row){reserved.add(text(row.supersetKey));});
+    var aliases=new Map();
+    repeats.forEach(function(key){
+      var rules=groups[key];
+      var workoutKeys=rules.map(function(row){return text(row.workoutKey);});
+      if(occupied.has(key)||new Set(workoutKeys).size!==rules.length||
+        workoutKeys.some(function(workoutKey){return !KEY_PATTERN.test(workoutKey)||!workouts[workoutKey];}))return;
+
+      rules.slice().sort(function(a,b){return text(a.workoutKey).localeCompare(text(b.workoutKey));}).forEach(function(row){
+        var workoutKey=text(row.workoutKey);
+        var scopedKey=workoutKey+'-'+key;
+        if(!KEY_PATTERN.test(scopedKey)||reserved.has(scopedKey)){
+          var base='SS_COMPAT_'+hash(workoutKey+':'+key).toUpperCase();
+          scopedKey=base;
+          for(var suffix=2;reserved.has(scopedKey);suffix++)scopedKey=base+'_'+suffix;
+        }
+        reserved.add(scopedKey);
+        aliases.set(workoutKey+':'+key,scopedKey);
+        row.supersetKey=scopedKey;
+      });
+    });
+    if(!aliases.size)return;
+
+    // Only rewrite references backed by a rule on the same training day.
+    report.rows.exercises.forEach(function(row){
+      var scopedKey=aliases.get(text(row.workoutKey)+':'+text(row.supersetKey));
+      if(scopedKey)row.supersetKey=scopedKey;
+    });
+    report.warnings.push('已按训练日区分 '+aliases.size+' 个跨日复用编号的超级组，原 Excel 和训练处方未修改。');
+  }
+
   function validatePlannerV2Workbook(workbook,readRows,options){
     options=options||{};readRows=typeof readRows==='function'?readRows:global.rowsFromSheet;
     var report={format:'Planner Import v2',schema:SCHEMA_VERSION,protocol:PROTOCOL,protocolVersion:PROTOCOL_VERSION,errors:[],warnings:[],checks:[],structureValid:false,semanticValid:false,semanticStatus:'FAIL',stats:{workouts:0,exercises:0,sets:0,activities:0,activitySegments:0,supersets:0,dropSegments:0,instructions:0},rows:{}};
@@ -181,6 +229,7 @@
       var targetWeight=optionalNumber(report,row,'targetWeight',label,{min:0}),weightUnit=text(row.weightUnit);if(targetWeight!==null&&!weightUnit)report.errors.push(label+'targetWeight 需要 weightUnit');if(weightUnit)enumValue(report,row,'weightUnit',ENUMS.weightUnit,label,true);
       var adjustmentType=text(row.loadAdjustmentType),adjustmentValue=text(row.loadAdjustmentValue);if(adjustmentType)enumValue(report,row,'loadAdjustmentType',ENUMS.loadAdjustmentType,label,true);if(!!adjustmentType!==!!adjustmentValue)report.errors.push(label+'loadAdjustmentType 和 loadAdjustmentValue 必须同时填写或留空');if(adjustmentValue)optionalNumber(report,row,'loadAdjustmentValue',label,{});
     });
+    normalizeRepeatedSupersetKeys(report,workouts);
     report.rows.supersets.forEach(function(row){
       var label='超级组第 '+row._row+' 行 ';required(report,row,REQUIRED.supersets,label);assertPlanIdentity(report,row,plan,label);registerKey(report,registry,text(row.supersetKey),'supersetKey',label);
       if(!workouts[text(row.workoutKey)])report.errors.push(label+'找不到 workoutKey '+text(row.workoutKey));supersets[text(row.supersetKey)]=row;enumValue(report,row,'mode',ENUMS.supersetMode,label);range(report,row,'transitionMinSec','transitionMaxSec','动作间过渡',{min:0},label);range(report,row,'roundRestMinSec','roundRestMaxSec','轮间休息',{min:0},label);

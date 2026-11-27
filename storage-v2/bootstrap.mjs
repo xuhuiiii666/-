@@ -1,5 +1,5 @@
-import {openRuntimeStorage, activateRuntimeStorage, DATABASE_NAME} from './runtime.mjs?v=20261104-plan-range-defaults-1';
-import {TrainingDatabase} from './database.mjs?v=20261104-plan-range-defaults-1';
+import {openRuntimeStorage, activateRuntimeStorage, DATABASE_NAME} from './runtime.mjs?v=20261127-planner-xlsx-compat-1';
+import {TrainingDatabase} from './database.mjs?v=20261127-planner-xlsx-compat-1';
 
 const $ = id => document.getElementById(id);
 let ready = false, busy = 0, preparedRecovery = null;
