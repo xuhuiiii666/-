@@ -4,9 +4,10 @@
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1"/>
 <title>逐日训练器｜12周计划</title>
-<script>window.APP_BUILD_VERSION='20261127-planner-xlsx-compat-1';</script>
-<link rel="stylesheet" href="style.css?v=20261127-planner-xlsx-compat-1"/>
-<link rel="stylesheet" href="nutrition.css?v=20261127-planner-xlsx-compat-1"/>
+<script>window.APP_BUILD_VERSION='20261217-mobile-ux-themes-1';</script>
+<script>(function(){try{var t=localStorage.getItem('training-tracker-ui-theme');document.documentElement.setAttribute('data-theme',(t==='obsidian'||t==='editorial'||t==='instrument')?t:'obsidian');}catch(e){document.documentElement.setAttribute('data-theme','obsidian');}})();</script>
+<link rel="stylesheet" href="style.css?v=20261217-mobile-ux-themes-1"/>
+<link rel="stylesheet" href="nutrition.css?v=20261217-mobile-ux-themes-1"/>
 </head>
 <body>
 <div id="storageShell">
@@ -29,6 +30,19 @@
   </div>
   <div class="headerStatus">本地存档</div>
 </header>
+<div id="activeTimerBar" class="activeTimerBar" role="status" aria-live="polite" hidden>
+  <button type="button" class="activeTimerInfo" onclick="jumpToActiveTimerTarget()">
+    <span class="activeTimerDot" aria-hidden="true"></span>
+    <span id="activeTimerLabel" class="activeTimerLabel">组间休息</span>
+    <strong id="activeTimerClock" class="activeTimerClock">00:00</strong>
+  </button>
+  <div class="activeTimerActions">
+    <button type="button" id="activeTimerToggleBtn" onclick="toggleActiveTimerFromBar()">暂停</button>
+    <button type="button" onclick="adjustActiveTimerSeconds(15)">+15s</button>
+    <button type="button" onclick="jumpToActiveTimerTarget()">定位</button>
+    <button type="button" class="activeTimerClose" aria-label="重置计时" onclick="resetTimer()">✕</button>
+  </div>
+</div>
 <div class="wrap">
   <select id="mobileTabSelect" class="mobileTabSelect" aria-label="页面导航" onchange="showTab(this.value)">
     <option value="today">今日训练</option>
@@ -88,20 +102,24 @@
         </div>
         <div class="collapseBody" id="warmupCollapseBody">
           <div class="small" id="warmupPurpose"></div>
-          <textarea id="warmupInput" placeholder="可自己输入热身/退阶动作。例：
-猫牛 2×10 休息30秒
-弹力带外旋 2×15 30s
-空杠卧推 2×10 休息45秒" oninput="autoSaveWarmupDraft()"></textarea>
-          <div class="row" style="margin-top:8px">
-            <button class="blue" onclick="parseAndRenderWarmups(true)">自动识别为热身项目</button>
-            <button class="primary" onclick="addWarmupProject()">手动添加项目</button>
-            <button onclick="openTemplatePicker()">调用热身模板</button>
-            <button onclick="loadDefaultWarmup()">恢复当前默认模板</button>
-            <button onclick="openSaveTemplateModal()">保存为模板</button>
-          </div>
-          <div class="small" style="margin-top:6px">规则：支持“猫牛 2×10 休息30秒 / 弹力带外旋2x15 30s”。识别后仍可手动改名称、重量、次数、余力、组数和休息时间。</div>
           <div id="warmupExercises"></div>
-          <div class="bottomAdd row"><button class="primary" onclick="addWarmupProject()">＋在热身底部添加训练模块</button><button class="blue" onclick="openWarmupActionTemplatePicker()">调用热身动作模板</button></div>
+          <div class="warmupQuickEditor">
+            <textarea id="warmupInput" rows="2" placeholder="可输入热身/退阶动作（例：猫牛 2×10 休息30秒）" oninput="autoSaveWarmupDraft()"></textarea>
+            <details class="warmupToolsFold">
+              <summary>热身识别 / 模板与添加工具</summary>
+              <div class="warmupToolsFoldBody">
+                <div class="row" style="margin-top:6px">
+                  <button class="blue" onclick="parseAndRenderWarmups(true)">自动识别为热身项目</button>
+                  <button class="primary" onclick="addWarmupProject()">手动添加项目</button>
+                  <button onclick="openTemplatePicker()">调用热身模板</button>
+                  <button onclick="loadDefaultWarmup()">恢复当前默认模板</button>
+                  <button onclick="openSaveTemplateModal()">保存为模板</button>
+                </div>
+                <div class="small" style="margin-top:6px">规则：支持“猫牛 2×10 休息30秒 / 弹力带外旋2x15 30s”。识别后仍可手动改名称、重量、次数、余力、组数和休息时间。</div>
+                <div class="bottomAdd row"><button class="primary" onclick="addWarmupProject()">＋在热身底部添加训练模块</button><button class="blue" onclick="openWarmupActionTemplatePicker()">调用热身动作模板</button></div>
+              </div>
+            </details>
+          </div>
           <div class="warmupBottomCollapse"><button type="button" onclick="toggleWarmupPanel()">收起整个热身 / 功能退阶</button></div>
           <pre id="warmupBox" class="hidden"></pre>
         </div>
@@ -193,6 +211,32 @@
   <section id="settings" class="hidden">
     <div class="card">
       <h3>参数设置</h3>
+      <div class="themeSettingsCard" id="themeSwitcherBlock">
+        <div class="themeSettingsHead">
+          <div>
+            <h4>界面皮肤 / 主题</h4>
+            <div class="small" id="currentThemeDesc">当前：曜石精钢（极简暗黑 · 暖金）· 仅本机生效，不影响训练计划与存档</div>
+          </div>
+          <button type="button" class="primary themeCycleBtn" id="cycleThemeBtn" onclick="cycleAppTheme()">一键换肤</button>
+        </div>
+        <div class="themeOptionGrid" role="radiogroup" aria-label="界面皮肤选择">
+          <button type="button" class="themeChoiceBtn isOn" data-theme-choice="obsidian" role="radio" aria-checked="true" onclick="setAppTheme('obsidian')">
+            <span class="themeSwatch swatchObsidian" aria-hidden="true"><i></i><i></i><i></i></span>
+            <strong>曜石精钢</strong>
+            <small>暗黑 · 暖金</small>
+          </button>
+          <button type="button" class="themeChoiceBtn" data-theme-choice="editorial" role="radio" aria-checked="false" onclick="setAppTheme('editorial')">
+            <span class="themeSwatch swatchEditorial" aria-hidden="true"><i></i><i></i><i></i></span>
+            <strong>日光纸感</strong>
+            <small>亮色 · 纸感</small>
+          </button>
+          <button type="button" class="themeChoiceBtn" data-theme-choice="instrument" role="radio" aria-checked="false" onclick="setAppTheme('instrument')">
+            <span class="themeSwatch swatchInstrument" aria-hidden="true"><i></i><i></i><i></i></span>
+            <strong>机械仪表</strong>
+            <small>碳灰 · 信号橙</small>
+          </button>
+        </div>
+      </div>
       <div class="row">
         <label>计划起始日 <input type="date" id="startDate"></label>
         <label>当前训练序号 <input type="number" id="currentIndex" min="0" max="81"></label>
@@ -362,15 +406,18 @@
 </div>
 
 <div id="exerciseTemplateModal" class="modalMask">
-  <div class="modalPanel">
-    <div class="row between">
-      <h3>调用训练动作模板</h3>
-      <button type="button" onclick="closeExerciseTemplateModal()">关闭</button>
+  <div class="modalPanel exercisePickerPanel">
+    <div class="exercisePickerHead">
+      <h3 id="exerciseTemplateModalTitle">调用训练动作模板</h3>
+      <div class="exercisePickerHeadActions">
+        <button type="button" id="exerciseTemplateManageBtn" onclick="toggleExerciseTemplateManageMode()">管理</button>
+        <button type="button" onclick="closeExerciseTemplateModal()">关闭</button>
+      </div>
     </div>
-    <div class="small">选择后会添加到当前训练底部；如果是从动作卡片点“切换动作”，则会替换当前动作。动作名称会作为重量记录追踪框架。</div>
-    <div class="templateControls">
-      <input id="exerciseTemplateSearch" placeholder="搜索动作：卧推 / 划船 / 深蹲..." oninput="scheduleExerciseTemplateSearch()">
-      <select id="exerciseTemplateCategory" onchange="renderExerciseTemplateList()">
+    <div id="exerciseTemplateModalHint" class="exercisePickerHint">选择后会添加到当前训练底部；从动作卡片点“换动作”时会替换当前动作并保留今日组数、次数与余力。</div>
+    <div class="templateControls exercisePickerControls">
+      <input id="exerciseTemplateSearch" placeholder="搜索动作或器械：侧平举 / 哑铃 / 绳索 / 卧推..." oninput="scheduleExerciseTemplateSearch()">
+      <select id="exerciseTemplateCategory" aria-label="按部位筛选" onchange="renderExerciseTemplateList()">
         <option value="全部">全部部位</option>
         <option value="胸">胸</option>
         <option value="肩">肩</option>
@@ -383,6 +430,7 @@
         <option value="通用">通用</option>
       </select>
     </div>
+    <div id="exerciseEquipmentFilters" class="equipmentFilterBar" role="group" aria-label="按器械筛选"></div>
     <div id="exerciseTemplateList"></div>
   </div>
 </div>
@@ -421,23 +469,23 @@
   </div>
 </div>
 <div id="timerConfirmMask" class="timerConfirmMask"><div class="timerConfirmBox"><h3 id="timerConfirmTitle">倒计时结束</h3><p id="timerConfirmBody">可以开始下一步。</p><button type="button" onclick="closeTimerConfirm()">确认</button></div></div>
-<script src="prescription.js?v=20261127-planner-xlsx-compat-1"></script>
-<script src="date-integrity.js?v=20261127-planner-xlsx-compat-1"></script>
-<script src="execution-reconciler.js?v=20261127-planner-xlsx-compat-1"></script>
-<script src="nutrition-model.js?v=20261127-planner-xlsx-compat-1"></script>
-<script src="storage.js?v=20261127-planner-xlsx-compat-1"></script>
-<script src="templates.js?v=20261127-planner-xlsx-compat-1"></script>
-<script src="parser.js?v=20261127-planner-xlsx-compat-1"></script>
-<script src="workout-view.js?v=20261127-planner-xlsx-compat-1"></script>
-<script src="history.js?v=20261127-planner-xlsx-compat-1"></script>
-<script src="section-parser.js?v=20261127-planner-xlsx-compat-1"></script>
-<script src="long-form-daily-adapter.js?v=20261127-planner-xlsx-compat-1"></script>
-<script src="planner-import-v2.js?v=20261127-planner-xlsx-compat-1"></script>
-<script src="import-validator.js?v=20261127-planner-xlsx-compat-1"></script>
-<script src="plan-compiler.js?v=20261127-planner-xlsx-compat-1"></script>
-<script src="importer.js?v=20261127-planner-xlsx-compat-1"></script>
-<script src="program-store.js?v=20261127-planner-xlsx-compat-1"></script>
-<script src="nutrition-view.js?v=20261127-planner-xlsx-compat-1"></script>
-<script type="module" src="storage-v2/bootstrap.mjs?v=20261127-planner-xlsx-compat-1"></script>
+<script src="prescription.js?v=20261217-mobile-ux-themes-1"></script>
+<script src="date-integrity.js?v=20261217-mobile-ux-themes-1"></script>
+<script src="execution-reconciler.js?v=20261217-mobile-ux-themes-1"></script>
+<script src="nutrition-model.js?v=20261217-mobile-ux-themes-1"></script>
+<script src="storage.js?v=20261217-mobile-ux-themes-1"></script>
+<script src="templates.js?v=20261217-mobile-ux-themes-1"></script>
+<script src="parser.js?v=20261217-mobile-ux-themes-1"></script>
+<script src="workout-view.js?v=20261217-mobile-ux-themes-1"></script>
+<script src="history.js?v=20261217-mobile-ux-themes-1"></script>
+<script src="section-parser.js?v=20261217-mobile-ux-themes-1"></script>
+<script src="long-form-daily-adapter.js?v=20261217-mobile-ux-themes-1"></script>
+<script src="planner-import-v2.js?v=20261217-mobile-ux-themes-1"></script>
+<script src="import-validator.js?v=20261217-mobile-ux-themes-1"></script>
+<script src="plan-compiler.js?v=20261217-mobile-ux-themes-1"></script>
+<script src="importer.js?v=20261217-mobile-ux-themes-1"></script>
+<script src="program-store.js?v=20261217-mobile-ux-themes-1"></script>
+<script src="nutrition-view.js?v=20261217-mobile-ux-themes-1"></script>
+<script type="module" src="storage-v2/bootstrap.mjs?v=20261217-mobile-ux-themes-1"></script>
 </body>
 </html>
