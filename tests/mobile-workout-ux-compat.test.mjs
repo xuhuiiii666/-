@@ -667,3 +667,102 @@ test('UX7. Completed set auto-collapses to compact summary, preserves anchor, ex
     await context.close();
   }
 });
+
+test('UX8. Timer completion popup shows exercise, overdue duration, top z-index, and iPhone Shortcuts sync works without touching training state', async () => {
+  const { context, page, errors } = await openMobilePage(null, { allowCdn: false });
+  try {
+    const beforeRoot = await page.evaluate(() => localStorage.getItem('training-tracker-state'));
+    await page.evaluate(() => {
+      window.__launchedShortcuts = [];
+      window.__openShortcutUrl = url => window.__launchedShortcuts.push(url);
+    });
+
+    // Complete Set 1 -> auto-sync is OFF by default so no automatic shortcut launch
+    const firstRow = page.locator('#exercises .mainCard').first().locator('.setrow').first();
+    await firstRow.locator('.restBtn').click();
+    await page.waitForTimeout(150);
+
+    const barCheck = await page.evaluate(() => {
+      const bar = document.getElementById('activeTimerBar');
+      const sysBtn = document.getElementById('activeTimerSystemBtn');
+      const rect = sysBtn.getBoundingClientRect();
+      return {
+        barVisible: !bar.hidden,
+        launchedCount: window.__launchedShortcuts.length,
+        btnRight: Math.round(rect.right),
+        overflow: document.documentElement.scrollWidth > window.innerWidth
+      };
+    });
+    assert.equal(barCheck.barVisible, true);
+    assert.equal(barCheck.launchedCount, 0, 'auto-sync must default to OFF');
+    assert.ok(barCheck.btnRight <= 390, 'system timer button fits cleanly in 390px');
+    assert.equal(barCheck.overflow, false);
+
+    // Manual tap on 闹钟 button sends remaining seconds to 逐日倒计时
+    await page.locator('#activeTimerSystemBtn').click();
+    const manualUrls = await page.evaluate(() => window.__launchedShortcuts.slice());
+    assert.equal(manualUrls.length, 1);
+    assert.ok(manualUrls[0].startsWith('shortcuts://run-shortcut?name=' + encodeURIComponent('逐日倒计时') + '&input=text&text='), manualUrls[0]);
+
+    // Simulate returning from another app 35 seconds after rest ended
+    await page.evaluate(() => {
+      activeTimerContext.endAt = Date.now() - 35000;
+      window.dispatchEvent(new Event('focus'));
+    });
+    await page.waitForTimeout(100);
+
+    const popup = await page.evaluate(() => {
+      const mask = document.getElementById('timerConfirmMask');
+      const dock = document.querySelector('.mobileDock');
+      return {
+        shown: mask.classList.contains('show'),
+        maskZ: parseInt(getComputedStyle(mask).zIndex, 10),
+        dockZ: parseInt(getComputedStyle(dock).zIndex, 10),
+        title: document.getElementById('timerConfirmTitle').textContent.trim(),
+        overdueVisible: !document.getElementById('timerConfirmOverdue').classList.contains('hidden'),
+        overdueText: document.getElementById('timerConfirmOverdue').textContent.trim(),
+        jumpText: document.getElementById('timerConfirmJumpBtn').textContent.trim()
+      };
+    });
+    assert.equal(popup.shown, true);
+    assert.ok(popup.maskZ > popup.dockZ, 'timer confirm modal must render above mobileDock');
+    assert.match(popup.title, /第1组 · 休息结束/);
+    assert.equal(popup.overdueVisible, true);
+    assert.match(popup.overdueText, /已超时 00:3[56]/);
+    assert.equal(popup.jumpText, '去下一组');
+
+    // Click 去下一组 -> closes modal & resets title
+    await page.locator('#timerConfirmJumpBtn').click();
+    assert.equal(await page.evaluate(() => document.getElementById('timerConfirmMask').classList.contains('show')), false);
+
+    // Enable auto-sync in Settings, customize shortcut name, test 5s sync, verify training-tracker-state untouched
+    const rootBeforeSettings = await page.evaluate(() => localStorage.getItem('training-tracker-state'));
+    await page.locator('.mobileDock [data-tab="settings"]').click();
+    await page.waitForTimeout(120);
+    await page.locator('#iosShortcutNameInput').fill('健身闹钟');
+    await page.locator('#iosShortcutNameInput').dispatchEvent('change');
+    await page.locator('#iosShortcutAutoToggle').check();
+    await page.locator('#testIosShortcutBtn').click();
+
+    const afterSettings = await page.evaluate(() => ({
+      urls: window.__launchedShortcuts.slice(),
+      root: localStorage.getItem('training-tracker-state'),
+      prefs: localStorage.getItem('training-tracker-timer-prefs')
+    }));
+    assert.equal(afterSettings.root, rootBeforeSettings, 'timer prefs must never touch training-tracker-state');
+    assert.equal(afterSettings.urls.at(-1), 'shortcuts://run-shortcut?name=%E5%81%A5%E8%BA%AB%E9%97%B9%E9%92%9F&input=text&text=5');
+
+    // Switch back to Today and complete Set 2 -> auto-sync fires automatically!
+    await page.locator('.mobileDock [data-tab="today"]').click();
+    await page.waitForTimeout(120);
+    const secondRow = page.locator('#exercises .mainCard').first().locator('.setrow').nth(1);
+    await secondRow.locator('.restBtn').click();
+    await page.waitForTimeout(120);
+    const autoUrls = await page.evaluate(() => window.__launchedShortcuts.slice());
+    assert.equal(autoUrls.length, 3);
+    assert.match(autoUrls[2], /^shortcuts:\/\/run-shortcut\?name=%E5%81%A5%E8%BA%AB%E9%97%B9%E9%92%9F&input=text&text=\d+$/);
+    assert.deepEqual(errors, []);
+  } finally {
+    await context.close();
+  }
+});

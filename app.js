@@ -2994,22 +2994,25 @@ function tickRealTimer(){
       var b=document.getElementById('rest_'+ctx.id); if(b)b.classList.remove('restActive');
       setRestButtonStatus(ctx.id,'restDone');
       if(typeof syncSetDoneLiveTimer==='function')syncSetDoneLiveTimer(ctx.id,'',false);
-      beep();
+      beep(ctx);
     }else if(ctx.type==='action'){
       var a=document.getElementById('act_'+ctx.id); if(a)a.classList.remove('actionActive');
-      markSetNeedFinish(ctx.id); beepAction();
-    }else{ beep(); }
+      markSetNeedFinish(ctx.id); beepAction(ctx);
+    }else{ beep(ctx); }
     if(typeof syncActiveTimerBar==='function')syncActiveTimerBar();
   }
 }
-function startTimer(){clearInterval(timerId); pausedTimerBarContext=null; if(timerLeft<=0)timerLeft=timerBase; activeTimerContext={type:'general',id:'general',endAt:Date.now()+timerLeft*1000}; timerId=setInterval(tickRealTimer,1000); tickRealTimer();setTimerControlStatus('计时中 · '+fmt(timerLeft));}
+function startTimer(){if(typeof unlockTimerAudio==='function')unlockTimerAudio();if(typeof closeTimerConfirm==='function')closeTimerConfirm();clearInterval(timerId); pausedTimerBarContext=null; if(timerLeft<=0)timerLeft=timerBase; activeTimerContext={type:'general',id:'general',endAt:Date.now()+timerLeft*1000}; timerId=setInterval(tickRealTimer,1000); tickRealTimer();setTimerControlStatus('计时中 · '+fmt(timerLeft));}
 function pauseTimer(){clearInterval(timerId); if(activeTimerContext){pausedTimerBarContext={type:activeTimerContext.type,id:activeTimerContext.id};timerLeft=Math.max(0,Math.ceil((activeTimerContext.endAt-Date.now())/1000)); activeTimerContext=null;} if(activeSet && rowTimers[activeSet]) rowTimers[activeSet].running=false; if(activeSet&&typeof syncSetDoneLiveTimer==='function')syncSetDoneLiveTimer(activeSet,fmt(timerLeft),false); renderTimer();setTimerControlStatus('已暂停 · '+fmt(timerLeft));}
 function resetTimer(){clearInterval(timerId); activeTimerContext=null; pausedTimerBarContext=null; timerLeft=timerBase;renderTimer();setTimerControlStatus('已重置 · '+fmt(timerBase)); if(activeSet){let mt=document.getElementById('mt_'+activeSet); if(mt)mt.textContent=fmt(timerBase); if(typeof syncSetDoneLiveTimer==='function')syncSetDoneLiveTimer(activeSet,'',false);}}
-window.addEventListener('focus', tickRealTimer); document.addEventListener('visibilitychange', function(){ if(!document.hidden) tickRealTimer(); });
+window.addEventListener('focus', function(){ tickRealTimer(); if(typeof refreshTimerConfirmOverdue==='function')refreshTimerConfirmOverdue(); });
+document.addEventListener('visibilitychange', function(){ if(!document.hidden){ tickRealTimer(); if(typeof refreshTimerConfirmOverdue==='function')refreshTimerConfirmOverdue(); } });
 function startDurationTimer(id){
   let actBox0=document.getElementById('act_'+id); let inp=actBox0?actBox0.querySelector('[data-field="duration"]'):null;
   let sec=parseInt(inp?inp.value:0)||0;
   if(!sec){alert('先填写动作倒计时秒数，例如 20。');return;}
+  if(typeof unlockTimerAudio==='function')unlockTimerAudio();
+  if(typeof closeTimerConfirm==='function')closeTimerConfirm();
   if(activeSet){let old=document.getElementById('rest_'+activeSet); if(old)old.classList.remove('restActive'); let oa=document.getElementById('act_'+activeSet); if(oa)oa.classList.remove('actionActive');}
   activeSet=id; pausedTimerBarContext=null;
   timerBase=sec; timerLeft=sec; renderTimer();
@@ -3079,40 +3082,143 @@ function showTimerToast(msg){
   clearTimeout(window.__timerToastT);
   window.__timerToastT=setTimeout(function(){el.classList.remove('show');},4200);
 }
+var lastCompletedTimerContext=null;
+var DEFAULT_PAGE_TITLE='逐日训练器｜12周计划';
+function unlockTimerAudio(){
+  try{
+    var AC=window.AudioContext||window.webkitAudioContext;
+    if(!AC)return;
+    if(!window.__timerAudioCtx||window.__timerAudioCtx.state==='closed'){
+      window.__timerAudioCtx=new AC();
+    }
+    var ctx=window.__timerAudioCtx;
+    if(ctx.state==='suspended'&&typeof ctx.resume==='function')ctx.resume();
+    if(!window.__timerAudioUnlocked){
+      var buf=ctx.createBuffer(1,1,22050);
+      var src=ctx.createBufferSource();
+      src.buffer=buf;
+      src.connect(ctx.destination);
+      if(src.start)src.start(0);
+      window.__timerAudioUnlocked=true;
+    }
+  }catch(e){}
+}
 function playTone(){
   try{
     var AC=window.AudioContext||window.webkitAudioContext;
     if(!AC) return;
-    var ctx=new AC();
-    var o=ctx.createOscillator(); var g=ctx.createGain();
-    o.type='sine'; o.frequency.value=880; g.gain.value=0.0001;
-    o.connect(g); g.connect(ctx.destination); o.start();
-    g.gain.exponentialRampToValueAtTime(0.16,ctx.currentTime+0.02);
-    g.gain.exponentialRampToValueAtTime(0.0001,ctx.currentTime+0.42);
-    o.stop(ctx.currentTime+0.45);
+    var ctx=(window.__timerAudioCtx&&window.__timerAudioCtx.state!=='closed')?window.__timerAudioCtx:new AC();
+    window.__timerAudioCtx=ctx;
+    if(ctx.state==='suspended'&&typeof ctx.resume==='function')ctx.resume();
+    var notes=[{f:880,t:0,d:0.16},{f:1046.5,t:0.19,d:0.16},{f:1318.5,t:0.38,d:0.28}];
+    var base=ctx.currentTime;
+    notes.forEach(function(n){
+      var o=ctx.createOscillator(), g=ctx.createGain();
+      o.type='triangle';
+      o.frequency.setValueAtTime(n.f,base+n.t);
+      g.gain.setValueAtTime(0.0001,base+n.t);
+      g.gain.exponentialRampToValueAtTime(0.22,base+n.t+0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001,base+n.t+n.d);
+      o.connect(g); g.connect(ctx.destination);
+      o.start(base+n.t);
+      o.stop(base+n.t+n.d+0.03);
+    });
   }catch(e){}
 }
-function openTimerConfirm(title,body){
+function refreshTimerConfirmOverdue(){
   var mask=document.getElementById('timerConfirmMask');
+  var el=document.getElementById('timerConfirmOverdue');
+  if(!mask||!el||!mask.classList.contains('show')||!lastCompletedTimerContext||!lastCompletedTimerContext.endAt){
+    if(el)el.classList.add('hidden');
+    return;
+  }
+  var overdue=Math.max(0,Math.floor((Date.now()-lastCompletedTimerContext.endAt)/1000));
+  if(overdue>=2){
+    el.textContent='已超时 '+fmt(overdue);
+    el.classList.remove('hidden');
+  }else{
+    el.textContent='';
+    el.classList.add('hidden');
+  }
+}
+function openTimerConfirm(title,body,ctx){
+  var mask=document.getElementById('timerConfirmMask');
+  var badge=document.getElementById('timerConfirmBadge');
   var t=document.getElementById('timerConfirmTitle');
   var b=document.getElementById('timerConfirmBody');
+  var jumpBtn=document.getElementById('timerConfirmJumpBtn');
+  lastCompletedTimerContext=ctx||null;
+  if(badge){
+    badge.textContent=(ctx&&ctx.type==='action')?'⏱ 动作倒计时结束':'⏱ 组间休息结束';
+  }
   if(t) t.textContent=title||'倒计时结束';
   if(b) b.textContent=body||'可以开始下一步。';
+  if(jumpBtn){
+    var hasRowTarget=!!(ctx&&ctx.id&&ctx.type!=='general'&&document.getElementById('row_'+ctx.id));
+    jumpBtn.classList.toggle('hidden',!hasRowTarget);
+    jumpBtn.textContent=(ctx&&ctx.type==='action')?'回到本组':'去下一组';
+  }
   if(mask) mask.classList.add('show');
+  refreshTimerConfirmOverdue();
 }
 function closeTimerConfirm(){
   var mask=document.getElementById('timerConfirmMask');
   if(mask) mask.classList.remove('show');
+  lastCompletedTimerContext=null;
+  var el=document.getElementById('timerConfirmOverdue');
+  if(el)el.classList.add('hidden');
+  try{if(typeof document!=='undefined'&&document.title&&document.title.indexOf('⏱')===0)document.title=DEFAULT_PAGE_TITLE;}catch(e){}
 }
-function notifyTimerDone(title,body){
-  try{navigator.vibrate&&navigator.vibrate([220,90,220]);}catch(e){}
+function confirmTimerAndJump(){
+  var ctx=lastCompletedTimerContext;
+  closeTimerConfirm();
+  if(!ctx||!ctx.id||ctx.type==='general')return;
+  var todaySec=document.getElementById('today');
+  if(todaySec&&todaySec.classList.contains('hidden')&&typeof showTab==='function')showTab('today');
+  var row=document.getElementById('row_'+ctx.id);
+  if(!row)return;
+  var target=row;
+  if(ctx.type==='rest'){
+    var next=row.nextElementSibling;
+    while(next&&!next.classList.contains('setrow'))next=next.nextElementSibling;
+    if(next)target=next;
+  }
+  var group=target.closest&&target.closest('details');if(group)group.open=true;
+  var panel=target.closest&&target.closest('#warmupPanel.collapsed');if(panel&&typeof setWarmupPanelCollapsed==='function')setWarmupPanelCollapsed(false,{renderOnly:true});
+  var card=target.closest&&target.closest('.exercise.collapsed');if(card){card.classList.remove('collapsed');if(typeof setCollapseButton==='function')setCollapseButton(card);}
+  if(target.scrollIntoView)target.scrollIntoView({behavior:'smooth',block:'center'});
+}
+function sendSystemTimerNotification(title,body){
+  if(typeof Notification==='undefined'||Notification.permission!=='granted')return;
+  try{
+    new Notification(title,{body:body,tag:'training-timer-done',renotify:true});
+  }catch(e){
+    try{
+      if(typeof navigator!=='undefined'&&navigator.serviceWorker&&navigator.serviceWorker.ready){
+        navigator.serviceWorker.ready.then(function(reg){
+          if(reg&&typeof reg.showNotification==='function')reg.showNotification(title,{body:body,tag:'training-timer-done'});
+        }).catch(function(){});
+      }
+    }catch(_){}
+  }
+}
+function notifyTimerDone(title,body,ctx){
+  try{navigator.vibrate&&navigator.vibrate([260,90,260,90,320]);}catch(e){}
   playTone();
   document.title='⏱ '+title;
   showTimerToast(title+'｜'+body);
-  openTimerConfirm(title,body);
-  try{ if('Notification' in window && Notification.permission==='granted') new Notification(title,{body:body}); }catch(e){}
+  openTimerConfirm(title,body,ctx);
+  sendSystemTimerNotification(title,body);
 }
-function beepAction(){ notifyTimerDone('动作倒计时结束','按钮已变红，点它完成本组并开始休息。'); }
+function describeCompletedTimer(ctx,fallbackTitle){
+  if(!ctx||ctx.type==='general'||typeof activeTimerLabelText!=='function')return fallbackTitle;
+  var raw=activeTimerLabelText(ctx).replace(/\s*·\s*(休息中|动作计时)\s*$/,'').trim();
+  return raw?(raw+' · '+(ctx.type==='action'?'计时结束':'休息结束')):fallbackTitle;
+}
+function beepAction(ctx){
+  var title=describeCompletedTimer(ctx,'动作倒计时结束');
+  notifyTimerDone(title,'按钮已变红，点它完成本组并开始休息。',ctx);
+}
 
 function updateOriginalNameHint(inp){
   if(!inp) return;
@@ -3180,6 +3286,8 @@ function checkModuleComplete(card){
   }
 }
 function startRowTimer(id,forcedRest){
+  if(typeof unlockTimerAudio==='function')unlockTimerAudio();
+  if(typeof closeTimerConfirm==='function')closeTimerConfirm();
   markCurrentTrainingToday({noSave:true});
   captureCurrentWorkoutDraft();
   var row=document.getElementById('row_'+id);
@@ -3212,6 +3320,7 @@ function startRowTimer(id,forcedRest){
   activeTimerContext={type:'rest',id:id,endAt:Date.now()+sec*1000};
   timerId=setInterval(tickRealTimer,1000);
   tickRealTimer();
+  if(typeof maybeAutoLaunchIosSystemTimer==='function')maybeAutoLaunchIosSystemTimer(sec);
   // A failed persistence attempt must not prevent the independent clock ticking.
   try{
     captureCurrentWorkoutDraft();
@@ -3226,7 +3335,11 @@ function reportRestTimerSaveFailure(error){
   if(status){status.hidden=false;status.textContent=message;status.dataset.error='true';}
   else alert(message);
 }
-function beep(){ notifyTimerDone('组间休息结束','可以开始下一组了。'); }
+function beep(ctx){
+  var title=typeof describeCompletedTimer==='function'?describeCompletedTimer(ctx,'组间休息结束'):'组间休息结束';
+  var body=(ctx&&ctx.type==='rest')?'可以开始下一组了，点下方按钮直接跳到下一组。':'倒计时结束，可以继续训练了。';
+  notifyTimerDone(title,body,ctx);
+}
 function notifyPermission(){
   if(!('Notification' in window)){
     setTimerControlStatus('当前浏览器不支持系统提醒');
@@ -3542,6 +3655,7 @@ function executeDateStateRepair(){
 function renderSettings(){
   if(typeof refreshStorageMode==='function')refreshStorageMode();
   if(typeof syncThemeControls==='function')syncThemeControls(getAppTheme());
+  if(typeof syncTimerAlertControls==='function')syncTimerAlertControls();
   document.getElementById('startDate').value=state.startDate||'';document.getElementById('currentIndex').value=state.currentIndex;document.getElementById('mainRest').value=state.settings.mainRest;document.getElementById('assistRest').value=state.settings.assistRest;
   var recovery=document.getElementById('preV6Recovery');if(recovery)recovery.classList.toggle('hidden',!(typeof hasPreV6Backup==='function'&&hasPreV6Backup()));renderStorageMaintenance();renderDateIntegrityMaintenance();
 }
@@ -3795,8 +3909,95 @@ function syncAllCompletedSetSummaries(){
   document.querySelectorAll('#exercises .mainCard:not(.supersetMember)').forEach(syncCardSetProgress);
 }
 
+var TIMER_PREFS_STORAGE_KEY='training-tracker-timer-prefs';
+function getTimerPrefs(){
+  var fallback={iosShortcutAuto:false,iosShortcutName:'逐日倒计时'};
+  try{
+    var raw=(typeof localStorage!=='undefined'&&localStorage)?localStorage.getItem(TIMER_PREFS_STORAGE_KEY):'';
+    if(!raw)return fallback;
+    var parsed=JSON.parse(raw);
+    return {
+      iosShortcutAuto:!!(parsed&&parsed.iosShortcutAuto),
+      iosShortcutName:String((parsed&&parsed.iosShortcutName)||'逐日倒计时').trim()||'逐日倒计时'
+    };
+  }catch(e){return fallback;}
+}
+function saveTimerPrefs(patch){
+  var next=Object.assign(getTimerPrefs(),patch||{});
+  next.iosShortcutName=String(next.iosShortcutName||'逐日倒计时').trim()||'逐日倒计时';
+  next.iosShortcutAuto=!!next.iosShortcutAuto;
+  try{if(typeof localStorage!=='undefined'&&localStorage)localStorage.setItem(TIMER_PREFS_STORAGE_KEY,JSON.stringify(next));}catch(e){}
+  syncTimerAlertControls(next);
+  return next;
+}
+function syncTimerAlertControls(prefs){
+  if(typeof document==='undefined'||!document.getElementById)return;
+  var p=prefs||getTimerPrefs();
+  var toggle=document.getElementById('iosShortcutAutoToggle');
+  if(toggle)toggle.checked=!!p.iosShortcutAuto;
+  var inp=document.getElementById('iosShortcutNameInput');
+  if(inp&&document.activeElement!==inp)inp.value=p.iosShortcutName;
+  var status=document.getElementById('timerAlertStatus');
+  if(status){
+    status.textContent=p.iosShortcutAuto
+      ?('已开启自动联动：点“完成本组”将同步秒数到 iPhone「'+p.iosShortcutName+'」（仅本机生效）')
+      :'切出微信/抖音刷手机时，点顶栏「闹钟」或开启自动联动，把秒数交给 iPhone 原生时钟（灵动岛+锁屏弹窗）。';
+  }
+  var sysBtn=document.getElementById('activeTimerSystemBtn');
+  if(sysBtn)sysBtn.classList.toggle('isAutoOn',!!p.iosShortcutAuto);
+}
+function toggleIosShortcutAuto(enabled){
+  var next=saveTimerPrefs({iosShortcutAuto:!!enabled});
+  if(typeof showToast==='function'){
+    showToast(next.iosShortcutAuto?('已开启自动联动 iPhone「'+next.iosShortcutName+'」'):'已关闭自动联动（仍可点顶栏“闹钟”手动同步）');
+  }
+}
+function updateIosShortcutName(name){
+  var next=saveTimerPrefs({iosShortcutName:name});
+  if(typeof showToast==='function')showToast('快捷指令名称已保存：'+next.iosShortcutName);
+}
+function buildIosShortcutTimerUrl(seconds,name){
+  var sec=Math.max(1,Math.round(Number(seconds)||0));
+  var shortcutName=String(name||getTimerPrefs().iosShortcutName||'逐日倒计时').trim()||'逐日倒计时';
+  return 'shortcuts://run-shortcut?name='+encodeURIComponent(shortcutName)+'&input=text&text='+encodeURIComponent(String(sec));
+}
+function launchIosSystemTimer(seconds,opts){
+  var sec=Math.max(1,Math.round(Number(seconds)||0));
+  if(!sec)return '';
+  var prefs=getTimerPrefs();
+  var url=buildIosShortcutTimerUrl(sec,opts&&opts.name||prefs.iosShortcutName);
+  try{
+    if(typeof window!=='undefined'&&typeof window.__openShortcutUrl==='function'){
+      window.__openShortcutUrl(url);
+    }else if(typeof window!=='undefined'&&window.location){
+      window.location.href=url;
+    }
+  }catch(e){}
+  if(!(opts&&opts.silent)&&typeof showToast==='function'){
+    showToast('已同步 '+sec+' 秒到 iPhone「'+prefs.iosShortcutName+'」');
+  }
+  return url;
+}
+function triggerActiveTimerSystemAlarm(){
+  var sec=Math.max(0,Math.round(Number(timerLeft||timerBase)||0));
+  if(!sec){
+    if(typeof showToast==='function')showToast('当前没有运行中的倒计时');
+    return '';
+  }
+  return launchIosSystemTimer(sec);
+}
+function testIosSystemTimer(){
+  return launchIosSystemTimer(5);
+}
+function maybeAutoLaunchIosSystemTimer(seconds){
+  var prefs=getTimerPrefs();
+  if(!prefs.iosShortcutAuto)return '';
+  return launchIosSystemTimer(seconds,{silent:true});
+}
+
 function initWorkoutUiPreferences(){
   try{applyAppTheme(getAppTheme(),{persist:false});}catch(error){console.error('皮肤初始化失败',error);}
+  try{syncTimerAlertControls();}catch(error){console.error('倒计时提醒设置初始化失败',error);}
   try{initWarmupPanel();}catch(error){console.error('热身折叠显示初始化失败',error);}
   try{initFloatingNoteDrag();}catch(error){console.error('浮动记录显示初始化失败',error);}
 }

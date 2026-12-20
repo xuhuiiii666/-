@@ -1,5 +1,5 @@
-import {openRuntimeStorage, activateRuntimeStorage, DATABASE_NAME} from './runtime.mjs?v=20261217-mobile-ux-themes-1';
-import {TrainingDatabase} from './database.mjs?v=20261217-mobile-ux-themes-1';
+import {openRuntimeStorage, activateRuntimeStorage, DATABASE_NAME} from './runtime.mjs?v=20261220-timer-alerts-ios-1';
+import {TrainingDatabase} from './database.mjs?v=20261220-timer-alerts-ios-1';
 
 const $ = id => document.getElementById(id);
 let ready = false, busy = 0, preparedRecovery = null;
