@@ -18,7 +18,7 @@ test.before(async () => {
     const pathname = decodeURIComponent(new URL(req.url, 'http://localhost').pathname);
     const file = path.join(directory, pathname === '/' ? 'index.html' : pathname);
     if (!fs.existsSync(file) || !fs.statSync(file).isFile()) { res.writeHead(404); res.end(); return; }
-    const ct = /\.m?js$/.test(file) ? 'text/javascript' : file.endsWith('.css') ? 'text/css' : 'text/html';
+    const ct = /\.m?js$/.test(file) ? 'text/javascript' : file.endsWith('.css') ? 'text/css' : file.endsWith('.jpg') ? 'image/jpeg' : file.endsWith('.png') ? 'image/png' : 'text/html';
     res.setHeader('Content-Type', ct + '; charset=utf-8');
     fs.createReadStream(file).pipe(res);
   });
@@ -761,6 +761,67 @@ test('UX8. Timer completion popup shows exercise, overdue duration, top z-index,
     const autoUrls = await page.evaluate(() => window.__launchedShortcuts.slice());
     assert.equal(autoUrls.length, 3);
     assert.match(autoUrls[2], /^shortcuts:\/\/run-shortcut\?name=%E5%81%A5%E8%BA%AB%E9%97%B9%E9%92%9F&input=text&text=\d+$/);
+    assert.deepEqual(errors, []);
+  } finally {
+    await context.close();
+  }
+});
+
+test('UX9. Settings shows one-time update red dot cleared on first tap, expands What\'s New, and opens visual guide image', async () => {
+  const { context, page, errors } = await openMobilePage(null, { allowCdn: false });
+  try {
+    const beforeRoot = await page.evaluate(() => localStorage.getItem('training-tracker-state'));
+
+    // Before first visit to Settings: red dot on Settings dock button is visible
+    const initialDot = await page.evaluate(() => {
+      const dot = document.querySelector('.mobileDock [data-tab="settings"] [data-settings-update-dot]');
+      return { exists: !!dot, hidden: dot ? dot.hidden : true, visible: dot ? getComputedStyle(dot).display !== 'none' : false };
+    });
+    assert.equal(initialDot.exists, true);
+    assert.equal(initialDot.hidden, false);
+    assert.equal(initialDot.visible, true);
+
+    // Tap Settings ONCE -> red dot clears immediately, What's New card opens, training state untouched
+    await page.locator('.mobileDock [data-tab="settings"]').click();
+    await page.waitForTimeout(150);
+
+    const afterFirstVisit = await page.evaluate(() => ({
+      dotHidden: document.querySelector('.mobileDock [data-tab="settings"] [data-settings-update-dot]').hidden,
+      whatsNewOpen: document.getElementById('settingsWhatsNewCard').open,
+      rootAfter: localStorage.getItem('training-tracker-state'),
+      seenKey: localStorage.getItem('training-tracker-seen-update'),
+      overflow: document.documentElement.scrollWidth > window.innerWidth
+    }));
+    assert.equal(afterFirstVisit.dotHidden, true, 'one tap on Settings clears the red dot');
+    assert.equal(afterFirstVisit.whatsNewOpen, true, 'What\'s New expands on first Settings visit');
+    assert.equal(afterFirstVisit.rootAfter, beforeRoot, 'seen marker must never touch training-tracker-state');
+    assert.equal(afterFirstVisit.seenKey, '20261220-whatsnew-guide-1');
+    assert.equal(afterFirstVisit.overflow, false);
+
+    // Tap 图文指引 pill -> opens guide modal with loaded image
+    await page.locator('#openShortcutGuideBtn').click();
+    await page.waitForTimeout(250);
+    const guideImg = await page.evaluate(() => {
+      const modal = document.getElementById('iosShortcutGuideModal');
+      const img = modal.querySelector('.shortcutGuideModalImg');
+      return {
+        shown: modal.classList.contains('show'),
+        complete: img.complete,
+        naturalWidth: img.naturalWidth,
+        naturalHeight: img.naturalHeight
+      };
+    });
+    assert.equal(guideImg.shown, true);
+    assert.equal(guideImg.complete, true);
+    assert.ok(guideImg.naturalWidth >= 500, 'guide infographic must load cleanly, got ' + guideImg.naturalWidth);
+
+    // Reload -> red dot stays hidden permanently, and second visit to Settings starts with What's New folded
+    await page.reload();
+    await page.waitForFunction(() => window.trainingAppReady === true);
+    assert.equal(await page.evaluate(() => document.querySelector('.mobileDock [data-tab="settings"] [data-settings-update-dot]').hidden), true);
+    await page.locator('.mobileDock [data-tab="settings"]').click();
+    await page.waitForTimeout(120);
+    assert.equal(await page.evaluate(() => document.getElementById('settingsWhatsNewCard').open), false);
     assert.deepEqual(errors, []);
   } finally {
     await context.close();

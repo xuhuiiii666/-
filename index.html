@@ -4,10 +4,10 @@
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1"/>
 <title>逐日训练器｜12周计划</title>
-<script>window.APP_BUILD_VERSION='20261220-timer-alerts-ios-1';</script>
+<script>window.APP_BUILD_VERSION='20261220-whatsnew-guide-1';</script>
 <script>(function(){try{var t=localStorage.getItem('training-tracker-ui-theme');document.documentElement.setAttribute('data-theme',(t==='obsidian'||t==='editorial'||t==='instrument')?t:'obsidian');}catch(e){document.documentElement.setAttribute('data-theme','obsidian');}})();</script>
-<link rel="stylesheet" href="style.css?v=20261220-timer-alerts-ios-1"/>
-<link rel="stylesheet" href="nutrition.css?v=20261220-timer-alerts-ios-1"/>
+<link rel="stylesheet" href="style.css?v=20261220-whatsnew-guide-1"/>
+<link rel="stylesheet" href="nutrition.css?v=20261220-whatsnew-guide-1"/>
 </head>
 <body>
 <div id="storageShell">
@@ -59,7 +59,7 @@
     <button type="button" class="tab primary" data-tab="today" onclick="showTab('today')">今日训练</button>
     <button type="button" class="tab" data-tab="calendar" onclick="showTab('calendar')">日历/顺延</button>
     <button type="button" class="tab" data-tab="history" onclick="showTab('history')">训练记录</button>
-    <button type="button" class="tab" data-tab="settings" onclick="showTab('settings')">参数设置</button>
+    <button type="button" class="tab" data-tab="settings" onclick="showTab('settings')">参数设置<span class="tabUpdateDot" data-settings-update-dot hidden aria-label="有新功能"></span></button>
     <button type="button" class="tab" data-tab="rmcalc" onclick="showTab('rmcalc')">RM换算</button>
     <button type="button" class="tab" data-tab="importer" onclick="showTab('importer')">导入适配</button>
     <button type="button" class="tab" data-tab="nutrition" onclick="showTab('nutrition')">饮食与身体</button>
@@ -212,6 +212,23 @@
   <section id="settings" class="hidden">
     <div class="card">
       <h3>参数设置</h3>
+      <details class="whatsNewCard" id="settingsWhatsNewCard" open>
+        <summary class="whatsNewHead">
+          <span>✨ 新版更新贴士 <small>换肤 · 自动收紧 · 换动作 · 灵动岛提醒</small></span>
+        </summary>
+        <div class="whatsNewBody">
+          <ul class="whatsNewList">
+            <li><b>3 套界面皮肤</b>：下方可一键切换「曜石精钢 / 日光纸感 / 机械仪表」，仅本机生效。</li>
+            <li><b>已完成组自动收紧</b>：练完一组折叠成一行摘要，点一下就能展开改数据。</li>
+            <li><b>换动作更顺手</b>：按部位与器械分组推荐平替，换动作保留今日组数、次数和余力。</li>
+            <li><b>倒计时联动 iPhone 灵动岛</b>：刷微信/抖音前点顶栏「闹钟」，时间到系统弹窗震动提醒。</li>
+          </ul>
+          <div class="row whatsNewActions">
+            <button type="button" class="primary" onclick="openIosShortcutGuideModal()">查看灵动岛图文指引</button>
+            <button type="button" onclick="collapseSettingsWhatsNew()">知道了</button>
+          </div>
+        </div>
+      </details>
       <div class="themeSettingsCard" id="themeSwitcherBlock">
         <div class="themeSettingsHead">
           <div>
@@ -242,8 +259,9 @@
         <div class="themeSettingsHead">
           <div>
             <h4>倒计时结束提醒 · iPhone 灵动岛联动</h4>
-            <div class="small" id="timerAlertStatus">切出微信/抖音刷手机时，可把休息秒数同步到 iPhone 原生时钟，灵动岛+锁屏弹窗震动提醒。</div>
+            <div class="small" id="timerAlertStatus">切出微信/抖音刷手机时，点顶栏「闹钟」或开启自动联动，把秒数交给 iPhone 原生时钟（灵动岛+锁屏弹窗）。</div>
           </div>
+          <button type="button" class="shortcutTipPillBtn" id="openShortcutGuideBtn" onclick="openIosShortcutGuideModal()">图文指引</button>
         </div>
         <label class="timerSwitchRow">
           <input type="checkbox" id="iosShortcutAutoToggle" onchange="toggleIosShortcutAuto(this.checked)">
@@ -257,15 +275,19 @@
           <button type="button" class="primary" id="testIosShortcutBtn" onclick="testIosSystemTimer()">测试联动（5秒）</button>
           <button type="button" id="settingsNotifyPermBtn" onclick="notifyPermission()">开启浏览器通知</button>
         </div>
-        <details class="shortcutGuideFold">
-          <summary>查看 iPhone 快捷指令 30 秒配置步骤（只需配 1 次）</summary>
-          <ol class="shortcutGuideList">
-            <li>打开 iPhone 自带 <b>「快捷指令」App</b>，点右上角 <b>「+」</b> 新建，把名称改成 <b>逐日倒计时</b>（与上方一致）。</li>
-            <li>搜索并添加第 1 步：<b>「从输入获取数字」</b>（输入选默认的「快捷指令输入」）。</li>
-            <li>搜索并添加第 2 步：<b>「启动计时器」</b>（点时长选上一步的「数字」，单位改为「秒」）。</li>
-            <li><i>可选推荐</i>：添加第 3 步 <b>「打开 App」</b> → 选「Safari 浏览器」，启动计时器后自动回到当前页面。</li>
-            <li>配完回到这里点 <b>「测试联动（5秒）」</b>，看到灵动岛开始 5 秒倒计时即生效！</li>
-          </ol>
+        <details class="shortcutGuideFold" id="shortcutGuideFold">
+          <summary>查看 iPhone 快捷指令 30 秒图文步骤（只需配 1 次）</summary>
+          <div class="shortcutGuideInner">
+            <img class="shortcutGuideImg" src="assets/ios-shortcut-guide.jpg?v=20261220-whatsnew-guide-1" alt="iPhone 灵动岛倒计时联动图文指引" loading="lazy" onclick="openIosShortcutGuideModal()">
+            <div class="small shortcutGuideImgHint">点击图片可放大查看 · 文字版步骤如下：</div>
+            <ol class="shortcutGuideList">
+              <li>打开 iPhone 自带 <b>「快捷指令」App</b>，点右上角 <b>「+」</b> 新建，把名称改成 <b>逐日倒计时</b>（与上方一致）。</li>
+              <li>搜 <b>「从输入获取数字」</b> → 点浅蓝「输入」选 <b>「输入快捷指令的信息」</b>。</li>
+              <li>搜 <b>「开始计时」</b> → 长按「持续时间」选上一步的 <b>「数字」</b>，单位改为 <b>「秒钟」</b>。</li>
+              <li><i>推荐</i>：搜 <b>「打开 App」</b> → 选「Safari 浏览器」，启动计时器后自动回到当前页面。</li>
+              <li>配完回到这里点 <b>「测试联动（5秒）」</b>；平时正常练不跳指令，准备切去刷别的 App 时点顶栏 <b>「闹钟」</b> 即可！</li>
+            </ol>
+          </div>
         </details>
       </div>
       <div class="row">
@@ -370,7 +392,7 @@
   <button type="button" class="tab mobileDockItem isOn" data-tab="today" onclick="showTab('today')"><span>今日</span></button>
   <button type="button" class="tab mobileDockItem" data-tab="calendar" onclick="showTab('calendar')"><span>队列</span></button>
   <button type="button" class="tab mobileDockItem" data-tab="history" onclick="showTab('history')"><span>记录</span></button>
-  <button type="button" class="tab mobileDockItem" data-tab="settings" onclick="showTab('settings')"><span>设置</span></button>
+  <button type="button" class="tab mobileDockItem" data-tab="settings" onclick="showTab('settings')"><span>设置</span><span class="tabUpdateDot" data-settings-update-dot hidden aria-label="有新功能"></span></button>
   <button type="button" class="tab mobileDockItem" data-tab="rmcalc" onclick="showTab('rmcalc')"><span>RM</span></button>
   <button type="button" class="tab mobileDockItem" data-tab="importer" onclick="showTab('importer')"><span>导入</span></button>
   <button type="button" class="tab mobileDockItem" data-tab="nutrition" onclick="showTab('nutrition')"><span>饮食</span></button>
@@ -499,6 +521,19 @@
     <button id="exerciseHistoryMore" type="button" class="blue" onclick="loadMoreExerciseHistory()">加载更多</button>
   </div>
 </div>
+<div id="iosShortcutGuideModal" class="modalMask" onclick="if(event.target===this)closeIosShortcutGuideModal()">
+  <div class="modalPanel shortcutGuideModalPanel">
+    <div class="row between shortcutGuideModalHead">
+      <h3>iPhone 灵动岛联动图文指引</h3>
+      <button type="button" onclick="closeIosShortcutGuideModal()">关闭</button>
+    </div>
+    <img class="shortcutGuideModalImg" src="assets/ios-shortcut-guide.jpg?v=20261220-whatsnew-guide-1" alt="iPhone 灵动岛倒计时联动 4 步图文指引" loading="lazy">
+    <div class="row shortcutGuideModalFoot">
+      <button type="button" class="primary" onclick="closeIosShortcutGuideModal();testIosSystemTimer()">配好了，点我测试 5 秒</button>
+      <button type="button" onclick="closeIosShortcutGuideModal()">关闭</button>
+    </div>
+  </div>
+</div>
 <div id="timerConfirmMask" class="timerConfirmMask" role="dialog" aria-modal="true" aria-labelledby="timerConfirmTitle">
   <div class="timerConfirmBox">
     <div id="timerConfirmBadge" class="timerConfirmBadge">⏱ 组间休息结束</div>
@@ -511,23 +546,23 @@
     </div>
   </div>
 </div>
-<script src="prescription.js?v=20261220-timer-alerts-ios-1"></script>
-<script src="date-integrity.js?v=20261220-timer-alerts-ios-1"></script>
-<script src="execution-reconciler.js?v=20261220-timer-alerts-ios-1"></script>
-<script src="nutrition-model.js?v=20261220-timer-alerts-ios-1"></script>
-<script src="storage.js?v=20261220-timer-alerts-ios-1"></script>
-<script src="templates.js?v=20261220-timer-alerts-ios-1"></script>
-<script src="parser.js?v=20261220-timer-alerts-ios-1"></script>
-<script src="workout-view.js?v=20261220-timer-alerts-ios-1"></script>
-<script src="history.js?v=20261220-timer-alerts-ios-1"></script>
-<script src="section-parser.js?v=20261220-timer-alerts-ios-1"></script>
-<script src="long-form-daily-adapter.js?v=20261220-timer-alerts-ios-1"></script>
-<script src="planner-import-v2.js?v=20261220-timer-alerts-ios-1"></script>
-<script src="import-validator.js?v=20261220-timer-alerts-ios-1"></script>
-<script src="plan-compiler.js?v=20261220-timer-alerts-ios-1"></script>
-<script src="importer.js?v=20261220-timer-alerts-ios-1"></script>
-<script src="program-store.js?v=20261220-timer-alerts-ios-1"></script>
-<script src="nutrition-view.js?v=20261220-timer-alerts-ios-1"></script>
-<script type="module" src="storage-v2/bootstrap.mjs?v=20261220-timer-alerts-ios-1"></script>
+<script src="prescription.js?v=20261220-whatsnew-guide-1"></script>
+<script src="date-integrity.js?v=20261220-whatsnew-guide-1"></script>
+<script src="execution-reconciler.js?v=20261220-whatsnew-guide-1"></script>
+<script src="nutrition-model.js?v=20261220-whatsnew-guide-1"></script>
+<script src="storage.js?v=20261220-whatsnew-guide-1"></script>
+<script src="templates.js?v=20261220-whatsnew-guide-1"></script>
+<script src="parser.js?v=20261220-whatsnew-guide-1"></script>
+<script src="workout-view.js?v=20261220-whatsnew-guide-1"></script>
+<script src="history.js?v=20261220-whatsnew-guide-1"></script>
+<script src="section-parser.js?v=20261220-whatsnew-guide-1"></script>
+<script src="long-form-daily-adapter.js?v=20261220-whatsnew-guide-1"></script>
+<script src="planner-import-v2.js?v=20261220-whatsnew-guide-1"></script>
+<script src="import-validator.js?v=20261220-whatsnew-guide-1"></script>
+<script src="plan-compiler.js?v=20261220-whatsnew-guide-1"></script>
+<script src="importer.js?v=20261220-whatsnew-guide-1"></script>
+<script src="program-store.js?v=20261220-whatsnew-guide-1"></script>
+<script src="nutrition-view.js?v=20261220-whatsnew-guide-1"></script>
+<script type="module" src="storage-v2/bootstrap.mjs?v=20261220-whatsnew-guide-1"></script>
 </body>
 </html>

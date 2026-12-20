@@ -3910,7 +3910,9 @@ function syncAllCompletedSetSummaries(){
 }
 
 var TIMER_PREFS_STORAGE_KEY='training-tracker-timer-prefs';
+var timerPrefsMemory=null;
 function getTimerPrefs(){
+  if(timerPrefsMemory)return Object.assign({},timerPrefsMemory);
   var fallback={iosShortcutAuto:false,iosShortcutName:'逐日倒计时'};
   try{
     var raw=(typeof localStorage!=='undefined'&&localStorage)?localStorage.getItem(TIMER_PREFS_STORAGE_KEY):'';
@@ -3926,6 +3928,7 @@ function saveTimerPrefs(patch){
   var next=Object.assign(getTimerPrefs(),patch||{});
   next.iosShortcutName=String(next.iosShortcutName||'逐日倒计时').trim()||'逐日倒计时';
   next.iosShortcutAuto=!!next.iosShortcutAuto;
+  timerPrefsMemory=Object.assign({},next);
   try{if(typeof localStorage!=='undefined'&&localStorage)localStorage.setItem(TIMER_PREFS_STORAGE_KEY,JSON.stringify(next));}catch(e){}
   syncTimerAlertControls(next);
   return next;
@@ -3995,9 +3998,47 @@ function maybeAutoLaunchIosSystemTimer(seconds){
   return launchIosSystemTimer(seconds,{silent:true});
 }
 
+var SETTINGS_UPDATE_SEEN_KEY='training-tracker-seen-update';
+var CURRENT_SETTINGS_UPDATE_ID='20261220-whatsnew-guide-1';
+var settingsUpdateSeenMemory=false;
+function hasUnreadSettingsUpdate(){
+  if(settingsUpdateSeenMemory)return false;
+  try{
+    var seen=(typeof localStorage!=='undefined'&&localStorage)?localStorage.getItem(SETTINGS_UPDATE_SEEN_KEY):'';
+    return seen!==CURRENT_SETTINGS_UPDATE_ID;
+  }catch(e){return false;}
+}
+function syncSettingsUpdateDot(){
+  if(typeof document==='undefined'||!document.querySelectorAll)return;
+  var unread=hasUnreadSettingsUpdate();
+  document.querySelectorAll('[data-settings-update-dot]').forEach(function(dot){
+    dot.hidden=!unread;
+  });
+}
+function markSettingsUpdateSeen(){
+  var wasUnread=hasUnreadSettingsUpdate();
+  settingsUpdateSeenMemory=true;
+  try{if(typeof localStorage!=='undefined'&&localStorage)localStorage.setItem(SETTINGS_UPDATE_SEEN_KEY,CURRENT_SETTINGS_UPDATE_ID);}catch(e){}
+  syncSettingsUpdateDot();
+  return wasUnread;
+}
+function collapseSettingsWhatsNew(){
+  var card=document.getElementById('settingsWhatsNewCard');
+  if(card)card.open=false;
+}
+function openIosShortcutGuideModal(){
+  var m=document.getElementById('iosShortcutGuideModal');
+  if(m)m.classList.add('show');
+}
+function closeIosShortcutGuideModal(){
+  var m=document.getElementById('iosShortcutGuideModal');
+  if(m)m.classList.remove('show');
+}
+
 function initWorkoutUiPreferences(){
   try{applyAppTheme(getAppTheme(),{persist:false});}catch(error){console.error('皮肤初始化失败',error);}
   try{syncTimerAlertControls();}catch(error){console.error('倒计时提醒设置初始化失败',error);}
+  try{syncSettingsUpdateDot();}catch(error){console.error('更新小红点初始化失败',error);}
   try{initWarmupPanel();}catch(error){console.error('热身折叠显示初始化失败',error);}
   try{initFloatingNoteDrag();}catch(error){console.error('浮动记录显示初始化失败',error);}
 }
@@ -4257,6 +4298,8 @@ function promoteNextTrainingToToday(){
 (function(){
   var oldShowTab = window.showTab;
   window.showTab = function(id){
+    var settingsEl=document.getElementById('settings');
+    var alreadyOnSettings=!!(settingsEl&&!settingsEl.classList.contains('hidden'));
     var pages=['today','calendar','history','settings','rmcalc','importer','nutrition'];
     for(var i=0;i<pages.length;i++){
       var el=document.getElementById(pages[i]);
@@ -4272,7 +4315,12 @@ function promoteNextTrainingToToday(){
       var ms=document.getElementById('mobileTabSelect'); if(ms) ms.value=id;
       if(id==='calendar')renderCalendar();
       if(id==='history')renderHistory();
-      if(id==='settings')renderSettings();
+      if(id==='settings'){
+        var wasUnread=typeof markSettingsUpdateSeen==='function'?markSettingsUpdateSeen():false;
+        renderSettings();
+        var wn=document.getElementById('settingsWhatsNewCard');
+        if(wn&&!alreadyOnSettings)wn.open=!!wasUnread;
+      }
       if(id==='nutrition'&&typeof renderNutrition==='function')renderNutrition();
       try{ window.scrollTo({top:0,behavior:'auto'}); }catch(scrollError){ window.scrollTo(0,0); }
     }catch(e){ console.error(e); }
