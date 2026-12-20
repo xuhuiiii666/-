@@ -4045,7 +4045,7 @@ function maybeAutoLaunchIosSystemTimer(seconds){
 }
 
 var SETTINGS_UPDATE_SEEN_KEY='training-tracker-seen-update';
-var CURRENT_SETTINGS_UPDATE_ID='20261220-whatsnew-guide-2';
+var CURRENT_SETTINGS_UPDATE_ID='20261220-shortcut-install-1';
 var settingsUpdateSeenMemory=false;
 function hasUnreadSettingsUpdate(){
   if(settingsUpdateSeenMemory)return false;

@@ -813,7 +813,11 @@ test('UX9. Settings shows one-time update red dot cleared on first tap, expands 
     assert.equal(afterFirstVisit.dotHidden, true, 'one tap on Settings clears the red dot');
     assert.equal(afterFirstVisit.whatsNewOpen, true, 'What\'s New expands on first Settings visit');
     assert.equal(afterFirstVisit.rootAfter, beforeRoot, 'seen marker must never touch training-tracker-state');
-    assert.equal(afterFirstVisit.seenKey, '20261220-whatsnew-guide-2');
+    assert.equal(afterFirstVisit.seenKey, '20261220-shortcut-install-1');
+    assert.equal(
+      await page.locator('#installIosShortcutBtn').getAttribute('href'),
+      'https://www.icloud.com/shortcuts/7ce443fb7f6e46dc88e6ed968d21eda1'
+    );
     assert.equal(afterFirstVisit.overflow, false);
 
     // Tap 图文指引 pill -> opens guide modal with BOTH real iPhone screenshot & 4-step infographic loaded

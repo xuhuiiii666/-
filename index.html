@@ -4,10 +4,10 @@
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1"/>
 <title>逐日训练器｜12周计划</title>
-<script>window.APP_BUILD_VERSION='20261220-whatsnew-guide-2';</script>
+<script>window.APP_BUILD_VERSION='20261220-shortcut-install-1';</script>
 <script>(function(){try{var t=localStorage.getItem('training-tracker-ui-theme');document.documentElement.setAttribute('data-theme',(t==='obsidian'||t==='editorial'||t==='instrument')?t:'obsidian');}catch(e){document.documentElement.setAttribute('data-theme','obsidian');}})();</script>
-<link rel="stylesheet" href="style.css?v=20261220-whatsnew-guide-2"/>
-<link rel="stylesheet" href="nutrition.css?v=20261220-whatsnew-guide-2"/>
+<link rel="stylesheet" href="style.css?v=20261220-shortcut-install-1"/>
+<link rel="stylesheet" href="nutrition.css?v=20261220-shortcut-install-1"/>
 </head>
 <body>
 <div id="storageShell">
@@ -221,10 +221,11 @@
             <li><b>3 套界面皮肤</b>：下方可一键切换「曜石精钢 / 日光纸感 / 机械仪表」，仅本机生效。</li>
             <li><b>已完成组自动收紧</b>：练完一组折叠成一行摘要，点一下就能展开改数据。</li>
             <li><b>换动作更顺手</b>：按部位与器械分组推荐平替，换动作保留今日组数、次数和余力。</li>
-            <li><b>倒计时联动 iPhone 灵动岛</b>：刷微信/抖音前点顶栏「闹钟」，时间到系统弹窗震动提醒。</li>
+            <li><b>倒计时联动 iPhone 灵动岛</b>：点下方按钮 3 秒一键装好快捷指令，刷微信/抖音前点顶栏「闹钟」即可弹窗震动。</li>
           </ul>
           <div class="row whatsNewActions">
-            <button type="button" class="primary" onclick="openIosShortcutGuideModal()">查看灵动岛图文指引</button>
+            <a class="buttonLike primary" id="whatsNewInstallShortcutLink" href="https://www.icloud.com/shortcuts/7ce443fb7f6e46dc88e6ed968d21eda1" target="_blank" rel="noopener noreferrer">一键装灵动岛指令</a>
+            <button type="button" onclick="openIosShortcutGuideModal()">图文指引</button>
             <button type="button" onclick="collapseSettingsWhatsNew()">知道了</button>
           </div>
         </div>
@@ -271,15 +272,19 @@
           <label class="small" for="iosShortcutNameInput">iPhone 快捷指令名称</label>
           <input id="iosShortcutNameInput" value="逐日倒计时" placeholder="逐日倒计时" onchange="updateIosShortcutName(this.value)">
         </div>
+        <div class="shortcutOneClickBox">
+          <a class="buttonLike primary shortcutInstallBtn" id="installIosShortcutBtn" href="https://www.icloud.com/shortcuts/7ce443fb7f6e46dc88e6ed968d21eda1" target="_blank" rel="noopener noreferrer">一键安装「逐日倒计时」快捷指令（3秒搞定）</a>
+          <div class="small">点上方按钮 → 在苹果「快捷指令」里点「添加快捷指令」即完成，无需手动拼积木！</div>
+        </div>
         <div class="row timerAlertActionRow">
-          <button type="button" class="primary" id="testIosShortcutBtn" onclick="testIosSystemTimer()">测试联动（5秒）</button>
+          <button type="button" class="blue" id="testIosShortcutBtn" onclick="testIosSystemTimer()">测试联动（5秒）</button>
           <button type="button" id="settingsNotifyPermBtn" onclick="notifyPermission()">开启浏览器通知</button>
         </div>
         <details class="shortcutGuideFold" id="shortcutGuideFold">
-          <summary>查看 iPhone 快捷指令 30 秒保姆级图文步骤（只需配 1 次）</summary>
+          <summary>手动配置 / 实机对照图（如需自己修改可点开）</summary>
           <div class="shortcutGuideInner">
             <div class="shortcutGuideSubTitle">① 最终配好就长这样（实机对照图，点图放大）</div>
-            <img class="shortcutGuideImg" src="assets/ios-shortcut-real-example.jpg?v=20261220-whatsnew-guide-2" alt="iPhone 快捷指令逐日倒计时实机完成对照图" loading="lazy" onclick="openIosShortcutGuideModal()">
+            <img class="shortcutGuideImg" src="assets/ios-shortcut-real-example.jpg?v=20261220-shortcut-install-1" alt="iPhone 快捷指令逐日倒计时实机完成对照图" loading="lazy" onclick="openIosShortcutGuideModal()">
             <div class="shortcutGuidePitfalls">
               <div><b>新手必看 3 个关键细节：</b></div>
               <ul>
@@ -296,7 +301,7 @@
               <li>点左上角返回保存，回到这里点 <b>「测试联动（5秒）」</b>，看到灵动岛开始倒数 5 秒即 100% 配置成功！</li>
             </ol>
             <div class="shortcutGuideSubTitle" style="margin-top:10px">② 4 步流程总览图（点图放大）</div>
-            <img class="shortcutGuideImg" src="assets/ios-shortcut-guide.jpg?v=20261220-whatsnew-guide-2" alt="iPhone 灵动岛倒计时联动 4 步图文指引" loading="lazy" onclick="openIosShortcutGuideModal()">
+            <img class="shortcutGuideImg" src="assets/ios-shortcut-guide.jpg?v=20261220-shortcut-install-1" alt="iPhone 灵动岛倒计时联动 4 步图文指引" loading="lazy" onclick="openIosShortcutGuideModal()">
           </div>
         </details>
       </div>
@@ -534,11 +539,16 @@
 <div id="iosShortcutGuideModal" class="modalMask" onclick="if(event.target===this)closeIosShortcutGuideModal()">
   <div class="modalPanel shortcutGuideModalPanel">
     <div class="row between shortcutGuideModalHead">
-      <h3>iPhone 灵动岛联动 · 保姆级图文指引</h3>
+      <h3>iPhone 灵动岛联动 · 一键安装与图文指引</h3>
       <button type="button" onclick="closeIosShortcutGuideModal()">关闭</button>
     </div>
-    <div class="shortcutGuideSubTitle">① 实机完成对照图（最后拼成一模一样就行）</div>
-    <img class="shortcutGuideModalImg" src="assets/ios-shortcut-real-example.jpg?v=20261220-whatsnew-guide-2" alt="iPhone 快捷指令逐日倒计时实机完成对照图" loading="lazy">
+    <div class="shortcutOneClickBox shortcutOneClickHero">
+      <div class="shortcutGuideSubTitle" style="margin-top:0">最省事方法：3 秒一键导入（不用自己拼！）</div>
+      <a class="buttonLike primary shortcutInstallBtn" id="modalInstallIosShortcutBtn" href="https://www.icloud.com/shortcuts/7ce443fb7f6e46dc88e6ed968d21eda1" target="_blank" rel="noopener noreferrer">一键安装「逐日倒计时」快捷指令</a>
+      <div class="small">点开后选「获取快捷指令 / 添加快捷指令」，回到这里点底部「测试 5 秒」看到灵动岛倒数就成功了！平时留在网页练不跳指令，准备切去刷微信/抖音时点一下顶栏「闹钟」即可。</div>
+    </div>
+    <div class="shortcutGuideSubTitle" style="margin-top:10px">① 实机完成对照图（手动核对或改浏览器用）</div>
+    <img class="shortcutGuideModalImg" src="assets/ios-shortcut-real-example.jpg?v=20261220-shortcut-install-1" alt="iPhone 快捷指令逐日倒计时实机完成对照图" loading="lazy">
     <div class="shortcutGuidePitfalls">
       <div><b>对照着点，避开这 3 个最容易卡住的地方：</b></div>
       <ul>
@@ -548,7 +558,7 @@
       </ul>
     </div>
     <div class="shortcutGuideSubTitle" style="margin-top:12px">② 4 步操作流程总览</div>
-    <img class="shortcutGuideModalImg" src="assets/ios-shortcut-guide.jpg?v=20261220-whatsnew-guide-2" alt="iPhone 灵动岛倒计时联动 4 步图文指引" loading="lazy">
+    <img class="shortcutGuideModalImg" src="assets/ios-shortcut-guide.jpg?v=20261220-shortcut-install-1" alt="iPhone 灵动岛倒计时联动 4 步图文指引" loading="lazy">
     <div class="row shortcutGuideModalFoot">
       <button type="button" class="primary" onclick="closeIosShortcutGuideModal();testIosSystemTimer()">配好了，点我测试 5 秒</button>
       <button type="button" onclick="closeIosShortcutGuideModal()">关闭</button>
@@ -567,23 +577,23 @@
     </div>
   </div>
 </div>
-<script src="prescription.js?v=20261220-whatsnew-guide-2"></script>
-<script src="date-integrity.js?v=20261220-whatsnew-guide-2"></script>
-<script src="execution-reconciler.js?v=20261220-whatsnew-guide-2"></script>
-<script src="nutrition-model.js?v=20261220-whatsnew-guide-2"></script>
-<script src="storage.js?v=20261220-whatsnew-guide-2"></script>
-<script src="templates.js?v=20261220-whatsnew-guide-2"></script>
-<script src="parser.js?v=20261220-whatsnew-guide-2"></script>
-<script src="workout-view.js?v=20261220-whatsnew-guide-2"></script>
-<script src="history.js?v=20261220-whatsnew-guide-2"></script>
-<script src="section-parser.js?v=20261220-whatsnew-guide-2"></script>
-<script src="long-form-daily-adapter.js?v=20261220-whatsnew-guide-2"></script>
-<script src="planner-import-v2.js?v=20261220-whatsnew-guide-2"></script>
-<script src="import-validator.js?v=20261220-whatsnew-guide-2"></script>
-<script src="plan-compiler.js?v=20261220-whatsnew-guide-2"></script>
-<script src="importer.js?v=20261220-whatsnew-guide-2"></script>
-<script src="program-store.js?v=20261220-whatsnew-guide-2"></script>
-<script src="nutrition-view.js?v=20261220-whatsnew-guide-2"></script>
-<script type="module" src="storage-v2/bootstrap.mjs?v=20261220-whatsnew-guide-2"></script>
+<script src="prescription.js?v=20261220-shortcut-install-1"></script>
+<script src="date-integrity.js?v=20261220-shortcut-install-1"></script>
+<script src="execution-reconciler.js?v=20261220-shortcut-install-1"></script>
+<script src="nutrition-model.js?v=20261220-shortcut-install-1"></script>
+<script src="storage.js?v=20261220-shortcut-install-1"></script>
+<script src="templates.js?v=20261220-shortcut-install-1"></script>
+<script src="parser.js?v=20261220-shortcut-install-1"></script>
+<script src="workout-view.js?v=20261220-shortcut-install-1"></script>
+<script src="history.js?v=20261220-shortcut-install-1"></script>
+<script src="section-parser.js?v=20261220-shortcut-install-1"></script>
+<script src="long-form-daily-adapter.js?v=20261220-shortcut-install-1"></script>
+<script src="planner-import-v2.js?v=20261220-shortcut-install-1"></script>
+<script src="import-validator.js?v=20261220-shortcut-install-1"></script>
+<script src="plan-compiler.js?v=20261220-shortcut-install-1"></script>
+<script src="importer.js?v=20261220-shortcut-install-1"></script>
+<script src="program-store.js?v=20261220-shortcut-install-1"></script>
+<script src="nutrition-view.js?v=20261220-shortcut-install-1"></script>
+<script type="module" src="storage-v2/bootstrap.mjs?v=20261220-shortcut-install-1"></script>
 </body>
 </html>

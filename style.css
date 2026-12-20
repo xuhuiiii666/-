@@ -3094,13 +3094,48 @@ table td{border-bottom:1px solid var(--line-subtle)!important;color:var(--text)}
 .whatsNewActions{
   margin-top:10px;
   display:grid!important;
-  grid-template-columns:1.5fr 1fr;
-  gap:8px;
+  grid-template-columns:1.5fr 1fr .85fr;
+  gap:6px;
 }
-.whatsNewActions button{
+.whatsNewActions button,.whatsNewActions .buttonLike{
   width:100%;
   min-height:38px!important;
-  font-size:13px!important;
+  font-size:12.5px!important;
+  padding:6px 8px!important;
+}
+.buttonLike{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  text-decoration:none;
+  border-radius:var(--radius-ctrl);
+  border:1px solid var(--btn-border);
+  background:var(--btn-bg);
+  color:var(--btn-fg);
+  font-weight:800;
+  text-align:center;
+  cursor:pointer;
+}
+.buttonLike.primary{
+  background:var(--cta-bg)!important;
+  color:var(--cta-fg)!important;
+  border-color:var(--cta-border)!important;
+}
+.shortcutOneClickBox{
+  margin-top:10px;
+  padding:10px;
+  border-radius:var(--radius-ctrl);
+  background:var(--accent-soft);
+  border:1px solid var(--accent-border);
+  display:grid;
+  gap:6px;
+}
+.shortcutOneClickHero{margin:2px 0 6px}
+.shortcutInstallBtn{
+  width:100%;
+  min-height:42px!important;
+  padding:8px 12px!important;
+  font-size:13.5px!important;
 }
 
 .shortcutTipPillBtn{
