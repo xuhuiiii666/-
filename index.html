@@ -4,10 +4,10 @@
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1"/>
 <title>逐日训练器｜12周计划</title>
-<script>window.APP_BUILD_VERSION='20261220-whatsnew-guide-1';</script>
+<script>window.APP_BUILD_VERSION='20261220-whatsnew-guide-2';</script>
 <script>(function(){try{var t=localStorage.getItem('training-tracker-ui-theme');document.documentElement.setAttribute('data-theme',(t==='obsidian'||t==='editorial'||t==='instrument')?t:'obsidian');}catch(e){document.documentElement.setAttribute('data-theme','obsidian');}})();</script>
-<link rel="stylesheet" href="style.css?v=20261220-whatsnew-guide-1"/>
-<link rel="stylesheet" href="nutrition.css?v=20261220-whatsnew-guide-1"/>
+<link rel="stylesheet" href="style.css?v=20261220-whatsnew-guide-2"/>
+<link rel="stylesheet" href="nutrition.css?v=20261220-whatsnew-guide-2"/>
 </head>
 <body>
 <div id="storageShell">
@@ -276,17 +276,27 @@
           <button type="button" id="settingsNotifyPermBtn" onclick="notifyPermission()">开启浏览器通知</button>
         </div>
         <details class="shortcutGuideFold" id="shortcutGuideFold">
-          <summary>查看 iPhone 快捷指令 30 秒图文步骤（只需配 1 次）</summary>
+          <summary>查看 iPhone 快捷指令 30 秒保姆级图文步骤（只需配 1 次）</summary>
           <div class="shortcutGuideInner">
-            <img class="shortcutGuideImg" src="assets/ios-shortcut-guide.jpg?v=20261220-whatsnew-guide-1" alt="iPhone 灵动岛倒计时联动图文指引" loading="lazy" onclick="openIosShortcutGuideModal()">
-            <div class="small shortcutGuideImgHint">点击图片可放大查看 · 文字版步骤如下：</div>
+            <div class="shortcutGuideSubTitle">① 最终配好就长这样（实机对照图，点图放大）</div>
+            <img class="shortcutGuideImg" src="assets/ios-shortcut-real-example.jpg?v=20261220-whatsnew-guide-2" alt="iPhone 快捷指令逐日倒计时实机完成对照图" loading="lazy" onclick="openIosShortcutGuideModal()">
+            <div class="shortcutGuidePitfalls">
+              <div><b>新手必看 3 个关键细节：</b></div>
+              <ul>
+                <li>最上方自动出现的 <b>「从无处接收 App 和其他 18 个」</b> 是系统自动生成的，<b>正常不用管、不用删</b>。</li>
+                <li>搜索 <b>「开始计时」</b>（不要选“秒表计时”），<b>长按</b>浅蓝色「持续时间」才能选上一步的 <b># 数字</b>，并把单位改成 <b>秒钟</b>。</li>
+                <li>平时不建议勾「自动联动」：留在页面练直接点完成不跳指令，准备切去刷微信/抖音时点顶栏 <b>「闹钟」</b> 就够了。</li>
+              </ul>
+            </div>
             <ol class="shortcutGuideList">
-              <li>打开 iPhone 自带 <b>「快捷指令」App</b>，点右上角 <b>「+」</b> 新建，把名称改成 <b>逐日倒计时</b>（与上方一致）。</li>
-              <li>搜 <b>「从输入获取数字」</b> → 点浅蓝「输入」选 <b>「输入快捷指令的信息」</b>。</li>
-              <li>搜 <b>「开始计时」</b> → 长按「持续时间」选上一步的 <b>「数字」</b>，单位改为 <b>「秒钟」</b>。</li>
-              <li><i>推荐</i>：搜 <b>「打开 App」</b> → 选「Safari 浏览器」，启动计时器后自动回到当前页面。</li>
-              <li>配完回到这里点 <b>「测试联动（5秒）」</b>；平时正常练不跳指令，准备切去刷别的 App 时点顶栏 <b>「闹钟」</b> 即可！</li>
+              <li>打开 iPhone 自带 <b>「快捷指令」App</b>，点右上角 <b>「+」</b> 新建，把名称改成 <b>逐日倒计时</b>（不能多空格）。</li>
+              <li>搜 <b>「从输入获取数字」</b> → 点浅蓝「输入」→ 选 <b>「输入快捷指令的信息」</b>（此时顶部会自动多出接收卡片，忽略即可）。</li>
+              <li>搜 <b>「开始计时」</b> → <b>长按</b>浅蓝「持续时间」→ 选 <b>「# 数字」</b>（若没显示点「选择变量」选上一步的数字）→ 点单位改为 <b>「秒钟」</b>。</li>
+              <li>搜 <b>「打开 App」</b> → 选你常用的浏览器（如 Safari 浏览器），启动计时器后自动跳回训练页；底部若出现「停止并输出」保持默认即可。</li>
+              <li>点左上角返回保存，回到这里点 <b>「测试联动（5秒）」</b>，看到灵动岛开始倒数 5 秒即 100% 配置成功！</li>
             </ol>
+            <div class="shortcutGuideSubTitle" style="margin-top:10px">② 4 步流程总览图（点图放大）</div>
+            <img class="shortcutGuideImg" src="assets/ios-shortcut-guide.jpg?v=20261220-whatsnew-guide-2" alt="iPhone 灵动岛倒计时联动 4 步图文指引" loading="lazy" onclick="openIosShortcutGuideModal()">
           </div>
         </details>
       </div>
@@ -524,10 +534,21 @@
 <div id="iosShortcutGuideModal" class="modalMask" onclick="if(event.target===this)closeIosShortcutGuideModal()">
   <div class="modalPanel shortcutGuideModalPanel">
     <div class="row between shortcutGuideModalHead">
-      <h3>iPhone 灵动岛联动图文指引</h3>
+      <h3>iPhone 灵动岛联动 · 保姆级图文指引</h3>
       <button type="button" onclick="closeIosShortcutGuideModal()">关闭</button>
     </div>
-    <img class="shortcutGuideModalImg" src="assets/ios-shortcut-guide.jpg?v=20261220-whatsnew-guide-1" alt="iPhone 灵动岛倒计时联动 4 步图文指引" loading="lazy">
+    <div class="shortcutGuideSubTitle">① 实机完成对照图（最后拼成一模一样就行）</div>
+    <img class="shortcutGuideModalImg" src="assets/ios-shortcut-real-example.jpg?v=20261220-whatsnew-guide-2" alt="iPhone 快捷指令逐日倒计时实机完成对照图" loading="lazy">
+    <div class="shortcutGuidePitfalls">
+      <div><b>对照着点，避开这 3 个最容易卡住的地方：</b></div>
+      <ul>
+        <li><b>顶部「从无处接收 App 和其他 18 个」不用管</b>：第 1 步选完「输入快捷指令的信息」后系统会自动冒出它，保持默认即可。</li>
+        <li><b>两个浅蓝空位必须连成深蓝变量</b>：第 1 步点「输入」选 <b>输入快捷指令的信息</b>；第 2 步搜 <b>「开始计时」</b>（别选秒表），<b>长按</b>「持续时间」选上一步的 <b># 数字</b>，单位改成 <b>秒钟</b>。</li>
+        <li><b>日常最省心用法</b>：平时留在网页练不跳快捷指令；只有准备切去刷微信/抖音时，点一下顶部倒计时条里的 <b>「闹钟」</b> 即可上灵动岛。</li>
+      </ul>
+    </div>
+    <div class="shortcutGuideSubTitle" style="margin-top:12px">② 4 步操作流程总览</div>
+    <img class="shortcutGuideModalImg" src="assets/ios-shortcut-guide.jpg?v=20261220-whatsnew-guide-2" alt="iPhone 灵动岛倒计时联动 4 步图文指引" loading="lazy">
     <div class="row shortcutGuideModalFoot">
       <button type="button" class="primary" onclick="closeIosShortcutGuideModal();testIosSystemTimer()">配好了，点我测试 5 秒</button>
       <button type="button" onclick="closeIosShortcutGuideModal()">关闭</button>
@@ -546,23 +567,23 @@
     </div>
   </div>
 </div>
-<script src="prescription.js?v=20261220-whatsnew-guide-1"></script>
-<script src="date-integrity.js?v=20261220-whatsnew-guide-1"></script>
-<script src="execution-reconciler.js?v=20261220-whatsnew-guide-1"></script>
-<script src="nutrition-model.js?v=20261220-whatsnew-guide-1"></script>
-<script src="storage.js?v=20261220-whatsnew-guide-1"></script>
-<script src="templates.js?v=20261220-whatsnew-guide-1"></script>
-<script src="parser.js?v=20261220-whatsnew-guide-1"></script>
-<script src="workout-view.js?v=20261220-whatsnew-guide-1"></script>
-<script src="history.js?v=20261220-whatsnew-guide-1"></script>
-<script src="section-parser.js?v=20261220-whatsnew-guide-1"></script>
-<script src="long-form-daily-adapter.js?v=20261220-whatsnew-guide-1"></script>
-<script src="planner-import-v2.js?v=20261220-whatsnew-guide-1"></script>
-<script src="import-validator.js?v=20261220-whatsnew-guide-1"></script>
-<script src="plan-compiler.js?v=20261220-whatsnew-guide-1"></script>
-<script src="importer.js?v=20261220-whatsnew-guide-1"></script>
-<script src="program-store.js?v=20261220-whatsnew-guide-1"></script>
-<script src="nutrition-view.js?v=20261220-whatsnew-guide-1"></script>
-<script type="module" src="storage-v2/bootstrap.mjs?v=20261220-whatsnew-guide-1"></script>
+<script src="prescription.js?v=20261220-whatsnew-guide-2"></script>
+<script src="date-integrity.js?v=20261220-whatsnew-guide-2"></script>
+<script src="execution-reconciler.js?v=20261220-whatsnew-guide-2"></script>
+<script src="nutrition-model.js?v=20261220-whatsnew-guide-2"></script>
+<script src="storage.js?v=20261220-whatsnew-guide-2"></script>
+<script src="templates.js?v=20261220-whatsnew-guide-2"></script>
+<script src="parser.js?v=20261220-whatsnew-guide-2"></script>
+<script src="workout-view.js?v=20261220-whatsnew-guide-2"></script>
+<script src="history.js?v=20261220-whatsnew-guide-2"></script>
+<script src="section-parser.js?v=20261220-whatsnew-guide-2"></script>
+<script src="long-form-daily-adapter.js?v=20261220-whatsnew-guide-2"></script>
+<script src="planner-import-v2.js?v=20261220-whatsnew-guide-2"></script>
+<script src="import-validator.js?v=20261220-whatsnew-guide-2"></script>
+<script src="plan-compiler.js?v=20261220-whatsnew-guide-2"></script>
+<script src="importer.js?v=20261220-whatsnew-guide-2"></script>
+<script src="program-store.js?v=20261220-whatsnew-guide-2"></script>
+<script src="nutrition-view.js?v=20261220-whatsnew-guide-2"></script>
+<script type="module" src="storage-v2/bootstrap.mjs?v=20261220-whatsnew-guide-2"></script>
 </body>
 </html>

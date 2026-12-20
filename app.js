@@ -2963,15 +2963,64 @@ function adjustActiveTimerSeconds(delta){
     syncActiveTimerBar();
   }
 }
+function scrollElementIntoCenter(target){
+  if(!target||typeof target.getBoundingClientRect!=='function')return;
+  function doScroll(smooth){
+    if(!target||!target.isConnected)return;
+    var rect=target.getBoundingClientRect();
+    if(!rect||(!rect.height&&!rect.width))return;
+    var curY=window.pageYOffset||(document.scrollingElement&&document.scrollingElement.scrollTop)||document.documentElement.scrollTop||document.body.scrollTop||0;
+    var offset=Math.max(84,Math.round((window.innerHeight-Math.min(rect.height,window.innerHeight*0.6))*0.35));
+    var top=Math.max(0,Math.round(curY+rect.top-offset));
+    try{window.scrollTo({top:top,left:0,behavior:smooth?'smooth':'auto'});}catch(e){window.scrollTo(0,top);}
+  }
+  if(typeof requestAnimationFrame==='function'){
+    requestAnimationFrame(function(){
+      doScroll(true);
+      setTimeout(function(){
+        if(!target||!target.isConnected)return;
+        var r=target.getBoundingClientRect();
+        if(r.top<40||r.top>window.innerHeight-80)doScroll(false);
+      },260);
+    });
+  }else{
+    doScroll(false);
+  }
+  try{
+    target.classList.remove('jumpFocusFlash');
+    void target.offsetWidth;
+    target.classList.add('jumpFocusFlash');
+    setTimeout(function(){target.classList.remove('jumpFocusFlash');},1400);
+  }catch(e){}
+}
+function findNextWorkoutSetTarget(row){
+  if(!row||typeof document==='undefined'||!document.querySelectorAll)return row;
+  var inWarmup=!!(row.closest&&row.closest('#warmupExercises'));
+  var allRows=Array.prototype.slice.call(document.querySelectorAll(inWarmup?'#warmupExercises .setrow, #exercises .setrow':'#exercises .setrow'));
+  var idx=allRows.indexOf(row);
+  if(idx>=0){
+    for(var i=idx+1;i<allRows.length;i++){
+      if(!allRows[i].classList.contains('done'))return allRows[i];
+    }
+  }
+  var next=row.nextElementSibling;
+  while(next&&!next.classList.contains('setrow'))next=next.nextElementSibling;
+  if(next)return next;
+  for(var j=0;j<allRows.length;j++){
+    if(!allRows[j].classList.contains('done'))return allRows[j];
+  }
+  return row;
+}
 function jumpToActiveTimerTarget(){
   var ctx=activeTimerContext||pausedTimerBarContext;if(!ctx)return;
   var todaySec=document.getElementById('today');
   if(todaySec&&todaySec.classList.contains('hidden')&&typeof showTab==='function')showTab('today');
   var target=ctx.type==='general'?document.getElementById('timer'):document.getElementById('row_'+ctx.id);
-  if(target&&target.scrollIntoView){
+  if(target){
     var group=target.closest&&target.closest('details');if(group)group.open=true;
     var panel=target.closest&&target.closest('#warmupPanel.collapsed');if(panel&&typeof setWarmupPanelCollapsed==='function')setWarmupPanelCollapsed(false,{renderOnly:true});
-    target.scrollIntoView({behavior:'smooth',block:'center'});
+    var card=target.closest&&target.closest('.exercise.collapsed');if(card){card.classList.remove('collapsed');if(typeof setCollapseButton==='function')setCollapseButton(card);}
+    scrollElementIntoCenter(target);
   }
 }
 function renderTimer(){var timer=document.getElementById('timer');if(timer)timer.textContent=fmt(timerLeft);if(typeof syncActiveTimerBar==='function')syncActiveTimerBar();}
@@ -3177,16 +3226,13 @@ function confirmTimerAndJump(){
   if(todaySec&&todaySec.classList.contains('hidden')&&typeof showTab==='function')showTab('today');
   var row=document.getElementById('row_'+ctx.id);
   if(!row)return;
-  var target=row;
-  if(ctx.type==='rest'){
-    var next=row.nextElementSibling;
-    while(next&&!next.classList.contains('setrow'))next=next.nextElementSibling;
-    if(next)target=next;
-  }
+  var target=(ctx.type==='rest'&&typeof findNextWorkoutSetTarget==='function')?findNextWorkoutSetTarget(row):row;
+  if(!target)target=row;
   var group=target.closest&&target.closest('details');if(group)group.open=true;
   var panel=target.closest&&target.closest('#warmupPanel.collapsed');if(panel&&typeof setWarmupPanelCollapsed==='function')setWarmupPanelCollapsed(false,{renderOnly:true});
   var card=target.closest&&target.closest('.exercise.collapsed');if(card){card.classList.remove('collapsed');if(typeof setCollapseButton==='function')setCollapseButton(card);}
-  if(target.scrollIntoView)target.scrollIntoView({behavior:'smooth',block:'center'});
+  if(typeof scrollElementIntoCenter==='function')scrollElementIntoCenter(target);
+  else if(target.scrollIntoView)target.scrollIntoView({behavior:'smooth',block:'center'});
 }
 function sendSystemTimerNotification(title,body){
   if(typeof Notification==='undefined'||Notification.permission!=='granted')return;
@@ -3999,7 +4045,7 @@ function maybeAutoLaunchIosSystemTimer(seconds){
 }
 
 var SETTINGS_UPDATE_SEEN_KEY='training-tracker-seen-update';
-var CURRENT_SETTINGS_UPDATE_ID='20261220-whatsnew-guide-1';
+var CURRENT_SETTINGS_UPDATE_ID='20261220-whatsnew-guide-2';
 var settingsUpdateSeenMemory=false;
 function hasUnreadSettingsUpdate(){
   if(settingsUpdateSeenMemory)return false;

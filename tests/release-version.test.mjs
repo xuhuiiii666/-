@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import {loadImporter} from './helpers.mjs';
 import {longFormRows,workbookFromLongFormRows} from './fixtures/long-form-daily-fixture.mjs';
 
-const RELEASE='20261220-whatsnew-guide-1';
+const RELEASE='20261220-whatsnew-guide-2';
 const html=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
 
 test('V1. 所有本地 CSS 和 JS 使用统一 release query',()=>{

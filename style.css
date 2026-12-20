@@ -3158,3 +3158,31 @@ table td{border-bottom:1px solid var(--line-subtle)!important;color:var(--text)}
   min-height:42px!important;
   font-size:14px!important;
 }
+.shortcutGuideSubTitle{
+  font-size:13px;
+  font-weight:850;
+  color:var(--text-strong);
+  margin:4px 0 8px;
+}
+.shortcutGuidePitfalls{
+  margin:10px 0 4px;
+  padding:10px 11px;
+  border-radius:10px;
+  background:var(--accent-soft);
+  border:1px solid var(--accent-border);
+  font-size:12.5px;
+  line-height:1.5;
+  color:var(--text);
+}
+.shortcutGuidePitfalls ul{
+  margin:6px 0 0;
+  padding:0 0 0 18px;
+  display:grid;
+  gap:5px;
+}
+.shortcutGuidePitfalls b{color:var(--text-strong)}
+.jumpFocusFlash{
+  box-shadow:0 0 0 2px var(--timer-accent)!important;
+  border-radius:var(--radius-ctrl)!important;
+  transition:box-shadow .25s ease;
+}

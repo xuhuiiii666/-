@@ -704,7 +704,9 @@ test('UX8. Timer completion popup shows exercise, overdue duration, top z-index,
     assert.equal(manualUrls.length, 1);
     assert.ok(manualUrls[0].startsWith('shortcuts://run-shortcut?name=' + encodeURIComponent('逐日倒计时') + '&input=text&text='), manualUrls[0]);
 
-    // Simulate returning from another app 35 seconds after rest ended
+    // Switch away to Settings before timer finishes, then simulate returning 35 seconds after rest ended
+    await page.locator('.mobileDock [data-tab="settings"]').click();
+    await page.waitForTimeout(100);
     await page.evaluate(() => {
       activeTimerContext.endAt = Date.now() - 35000;
       window.dispatchEvent(new Event('focus'));
@@ -731,9 +733,25 @@ test('UX8. Timer completion popup shows exercise, overdue duration, top z-index,
     assert.match(popup.overdueText, /已超时 00:3[56]/);
     assert.equal(popup.jumpText, '去下一组');
 
-    // Click 去下一组 -> closes modal & resets title
+    // Click 去下一组 -> closes modal, switches back to Today, and ACTUALLY scrolls Set 2 into viewport (not stuck at y=0!)
     await page.locator('#timerConfirmJumpBtn').click();
-    assert.equal(await page.evaluate(() => document.getElementById('timerConfirmMask').classList.contains('show')), false);
+    await page.waitForTimeout(420);
+    const jumpState = await page.evaluate(() => {
+      const set2 = document.querySelectorAll('#exercises .mainCard')[0].querySelectorAll('.setrow')[1];
+      const r = set2.getBoundingClientRect();
+      return {
+        modalShown: document.getElementById('timerConfirmMask').classList.contains('show'),
+        todayHidden: document.getElementById('today').classList.contains('hidden'),
+        scrollY: Math.round(window.pageYOffset || document.documentElement.scrollTop || 0),
+        set2Top: Math.round(r.top),
+        set2Bottom: Math.round(r.bottom),
+        vh: window.innerHeight
+      };
+    });
+    assert.equal(jumpState.modalShown, false);
+    assert.equal(jumpState.todayHidden, false);
+    assert.ok(jumpState.scrollY > 100, 'should scroll down to Set 2 instead of staying at top, got scrollY=' + jumpState.scrollY);
+    assert.ok(jumpState.set2Top >= 20 && jumpState.set2Top < jumpState.vh - 80, `Set 2 should land inside viewport, got top=${jumpState.set2Top}, vh=${jumpState.vh}`);
 
     // Enable auto-sync in Settings, customize shortcut name, test 5s sync, verify training-tracker-state untouched
     const rootBeforeSettings = await page.evaluate(() => localStorage.getItem('training-tracker-state'));
@@ -795,25 +813,25 @@ test('UX9. Settings shows one-time update red dot cleared on first tap, expands 
     assert.equal(afterFirstVisit.dotHidden, true, 'one tap on Settings clears the red dot');
     assert.equal(afterFirstVisit.whatsNewOpen, true, 'What\'s New expands on first Settings visit');
     assert.equal(afterFirstVisit.rootAfter, beforeRoot, 'seen marker must never touch training-tracker-state');
-    assert.equal(afterFirstVisit.seenKey, '20261220-whatsnew-guide-1');
+    assert.equal(afterFirstVisit.seenKey, '20261220-whatsnew-guide-2');
     assert.equal(afterFirstVisit.overflow, false);
 
-    // Tap 图文指引 pill -> opens guide modal with loaded image
+    // Tap 图文指引 pill -> opens guide modal with BOTH real iPhone screenshot & 4-step infographic loaded
     await page.locator('#openShortcutGuideBtn').click();
-    await page.waitForTimeout(250);
-    const guideImg = await page.evaluate(() => {
+    await page.waitForTimeout(300);
+    const guideImgs = await page.evaluate(() => {
       const modal = document.getElementById('iosShortcutGuideModal');
-      const img = modal.querySelector('.shortcutGuideModalImg');
-      return {
-        shown: modal.classList.contains('show'),
+      const imgs = [...modal.querySelectorAll('.shortcutGuideModalImg')].map(img => ({
+        src: img.getAttribute('src'),
         complete: img.complete,
-        naturalWidth: img.naturalWidth,
-        naturalHeight: img.naturalHeight
-      };
+        w: img.naturalWidth,
+        h: img.naturalHeight
+      }));
+      return { shown: modal.classList.contains('show'), imgs };
     });
-    assert.equal(guideImg.shown, true);
-    assert.equal(guideImg.complete, true);
-    assert.ok(guideImg.naturalWidth >= 500, 'guide infographic must load cleanly, got ' + guideImg.naturalWidth);
+    assert.equal(guideImgs.shown, true);
+    assert.equal(guideImgs.imgs.length, 2);
+    assert.ok(guideImgs.imgs.every(i => i.complete && i.w >= 400), JSON.stringify(guideImgs.imgs));
 
     // Reload -> red dot stays hidden permanently, and second visit to Settings starts with What's New folded
     await page.reload();
